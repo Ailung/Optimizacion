@@ -1,0 +1,42 @@
+using System;
+using UnityEngine;
+
+namespace Opti.Game.Config
+{
+    /// <summary>Curvas de dificultad. El eje X va de 0 (primera ronda) a 1 (última ronda).</summary>
+    [Serializable]
+    public sealed class DifficultyCurves
+    {
+        public AnimationCurve spawnsPerSecond = AnimationCurve.Linear(0f, 1f, 1f, 12f);
+        public AnimationCurve healthMultiplier = AnimationCurve.Linear(0f, 1f, 1f, 6f);
+        public AnimationCurve speedMultiplier = AnimationCurve.Linear(0f, 1f, 1f, 1.6f);
+        public AnimationCurve meleeWeight = AnimationCurve.Linear(0f, 1f, 1f, 0.5f);
+        public AnimationCurve rangedWeight = AnimationCurve.Linear(0f, 0f, 1f, 0.3f);
+        public AnimationCurve kamikazeWeight = AnimationCurve.Linear(0f, 0f, 1f, 0.3f);
+    }
+
+    [Serializable]
+    public sealed class EliteSettings
+    {
+        [Tooltip("Aparece un élite al empezar cada N rondas.")]
+        public int everyRounds = 5;
+        public float healthMultiplier = 15f;
+        public float scale = 2f;
+        public int experienceMultiplier = 20;
+    }
+
+    [CreateAssetMenu(menuName = "Opti/Wave Config", fileName = "WaveConfig")]
+    public sealed class WaveConfig : ScriptableObject
+    {
+        public int roundCount = 20;
+        [Tooltip("Duración de cada ronda en segundos. Bajarla para probar o perfilar rondas avanzadas rápido.")]
+        public float roundDuration = 60f;
+        [Tooltip("Tope de enemigos vivos. Protege el framerate y el tamaño de los pools.")]
+        public int maxAliveEnemies = 400;
+        public Vector2 spawnDistance = new Vector2(18f, 26f);
+        [Tooltip("Mitad del tamaño del mapa en X/Z, centrado en el origen.")]
+        public Vector2 arenaHalfExtents = new Vector2(38f, 38f);
+        public DifficultyCurves difficulty = new DifficultyCurves();
+        public EliteSettings elite = new EliteSettings();
+    }
+}

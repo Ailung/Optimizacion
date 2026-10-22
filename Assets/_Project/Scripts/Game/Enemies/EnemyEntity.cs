@@ -1,0 +1,35 @@
+using Opti.Game.Config;
+using UnityEngine;
+
+namespace Opti.Game.Enemies
+{
+    /// <summary>
+    /// Estado de un enemigo (modelo). El GameObject es solo la vista: no tiene scripts propios
+    /// y lo mueve EnemySystem. Las instancias se reciclan con un pool.
+    /// </summary>
+    public sealed class EnemyEntity
+    {
+        public EnemyEntity(EnemyConfig config, GameObject view)
+        {
+            Config = config;
+            View = view;
+            Transform = view.transform;
+        }
+
+        public readonly EnemyConfig Config;
+        public readonly GameObject View;
+        public readonly Transform Transform;
+
+        public Vector3 Position;
+        public Vector3 Forward = Vector3.forward;
+        public float Health;
+        public float MaxHealth;
+        public float Speed;
+        public float Radius;
+        public float AttackTimer;
+        public float GroundHeight;
+        public bool Alive;
+        public bool Elite;
+        public int Experience;
+    }
+}
