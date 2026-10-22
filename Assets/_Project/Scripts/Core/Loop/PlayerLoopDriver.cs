@@ -52,9 +52,9 @@ namespace Opti.Core.Loop
             _installed = false;
         }
 
-        private void OnUpdate() => _manager.Tick(UpdatePhase.Update, Time.deltaTime);
-        private void OnFixedUpdate() => _manager.Tick(UpdatePhase.FixedUpdate, Time.fixedDeltaTime);
-        private void OnLateUpdate() => _manager.Tick(UpdatePhase.LateUpdate, Time.deltaTime);
+        private void OnUpdate() => _manager.Tick(UpdatePhase.Update, Time.deltaTime, Time.unscaledDeltaTime);
+        private void OnFixedUpdate() => _manager.Tick(UpdatePhase.FixedUpdate, Time.fixedDeltaTime, Time.fixedUnscaledDeltaTime);
+        private void OnLateUpdate() => _manager.Tick(UpdatePhase.LateUpdate, Time.deltaTime, Time.unscaledDeltaTime);
 
         private static void Append<TPhase>(ref PlayerLoopSystem root, Type marker, PlayerLoopSystem.UpdateFunction callback)
         {

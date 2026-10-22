@@ -3,6 +3,21 @@ using System.Collections.Generic;
 using Opti.Core.Events;
 using Opti.Core.Loop;
 using Opti.Core.Pause;
+using Opti.Game.Combat;
+using Opti.Game.Config;
+using Opti.Game.Enemies;
+using Opti.Game.Events;
+using Opti.Game.Flow;
+using Opti.Game.Input;
+using Opti.Game.Player;
+using Opti.Game.Progression;
+using Opti.Game.Projectiles;
+using Opti.Game.UI;
+using Opti.Game.Vfx;
+using Opti.Game.View;
+using Opti.Game.Waves;
+using UnityEngine;
+using Object = UnityEngine.Object;
 
 namespace Opti.Bootstrap
 {
@@ -17,34 +32,70 @@ namespace Opti.Bootstrap
         private readonly EventBus _events;
         private readonly UpdateManager _updateManager;
         private readonly PlayerLoopDriver _loopDriver;
+        private readonly PauseService _pause;
+        private readonly GameObject _poolRoot;
 
-        public GameContext()
+        public GameContext(SceneReferences scene)
         {
-            var pause = new PauseService();
-            _events = new EventBus();
-            _updateManager = new UpdateManager(() => pause.IsPaused);
-            _loopDriver = new PlayerLoopDriver(_updateManager);
+            Validate(scene);
 
-            InstallGameplay(_updateManager, _events, pause);
-            InstallUi(_updateManager, _events, pause);
+            _pause = new PauseService();
+            _events = new EventBus();
+            _updateManager = new UpdateManager(() => _pause.IsPaused, 32);
+            _loopDriver = new PlayerLoopDriver(_updateManager);
+            _poolRoot = new GameObject("[Pools]");
+
+            InstallGame(scene, _updateManager, _events, _pause, _poolRoot.transform);
         }
 
         public void Start() => _loopDriver.Install();
 
-        // Acá se van a construir WaveSystem, EnemySystem, PlayerSystem, etc.,
-        // recibiendo solo las interfaces que necesitan.
-        private void InstallGameplay(IUpdateScheduler scheduler, IEventBus events, IPauseService pause)
+        private void InstallGame(SceneReferences scene, IUpdateScheduler scheduler, IEventBus events, IPauseService pause, Transform pools)
         {
-        }
+            var config = scene.config;
 
-        private void InstallUi(IUpdateScheduler scheduler, IEventBus events, IPauseService pause)
-        {
+            // Jugador
+            var input = Track(new InputSystemPlayerInput(events));
+            var stats = new PlayerStats(config.player);
+            var player = new PlayerSystem(scene.player, input, events, config.player, stats, scheduler);
+
+            // Mundo y combate
+            var vfx = new VfxService(config.vfx, pools, scheduler);
+            var enemies = new EnemySystem(config.enemies, config.waves, player, vfx, events, scheduler, pools);
+            var destructibles = new DestructibleSystem(scene.destructibles, config.progression.destructibleHealth, events);
+            var combat = new CombatService(enemies, destructibles);
+            var projectiles = new ProjectileSystem(combat, player, events, scheduler, pools,
+                config.enemyProjectilePrefab, config.enemyProjectileRadius);
+            var weapons = new Game.Weapons.WeaponSystem(stats, player, combat, enemies, projectiles, vfx, pools, scheduler);
+
+            // Progresión y flujo de la partida
+            var experience = new ExperienceSystem(config.progression, events);
+            new PickupSystem(config.progression, player, stats, experience, events, scheduler, pools);
+            var flow = new GameFlow(pause, events);
+            var upgrades = new UpgradeSystem(config.upgrades, weapons, stats, player, pause, events);
+            var rounds = new RoundSystem(config.waves, enemies, player, events, scheduler);
+            events.Subscribe<LevelUpReached>(_ => vfx.Play(VfxKind.LevelUp, player.Position));
+
+            // Presentación
+            new CameraFollowSystem(scene.camera.transform, player, scheduler);
+            new GameUiPresenter(scene.ui, flow, upgrades, rounds, events, scheduler);
+
+            player.PublishHealth();
+            experience.Publish();
         }
 
         private T Track<T>(T disposable) where T : IDisposable
         {
             _disposables.Add(disposable);
             return disposable;
+        }
+
+        private static void Validate(SceneReferences scene)
+        {
+            if (scene.config == null) throw new ArgumentException("Falta asignar GameConfig en el Bootstrap.");
+            if (scene.player == null) throw new ArgumentException("Falta asignar el CharacterController del jugador en el Bootstrap.");
+            if (scene.camera == null) throw new ArgumentException("Falta asignar la cámara en el Bootstrap.");
+            if (scene.ui == null) throw new ArgumentException("Falta asignar el UIDocument en el Bootstrap.");
         }
 
         public void Dispose()
@@ -55,7 +106,9 @@ namespace Opti.Bootstrap
             _disposables.Clear();
             _updateManager.Clear();
             _events.Clear();
-            UnityEngine.Time.timeScale = 1f;
+            if (_poolRoot != null)
+                Object.Destroy(_poolRoot);
+            Time.timeScale = 1f;
         }
     }
 }

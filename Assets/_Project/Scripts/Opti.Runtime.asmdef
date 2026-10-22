@@ -1,7 +1,9 @@
 {
     "name": "Opti.Runtime",
     "rootNamespace": "Opti",
-    "references": [],
+    "references": [
+        "Unity.InputSystem"
+    ],
     "includePlatforms": [],
     "excludePlatforms": [],
     "allowUnsafeCode": false,

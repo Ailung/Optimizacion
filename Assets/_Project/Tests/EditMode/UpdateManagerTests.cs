@@ -77,6 +77,19 @@ namespace Opti.Tests
         }
 
         [Test]
+        public void NonPausableSystemsUseUnscaledTimeSoTheyKeepRunningWithTimeScaleZero()
+        {
+            var ui = new Recorder("ui", null);
+            _manager.Register(ui, UpdateRegistration.Every(0.25f, UpdateOrder.Ui, pausable: false));
+
+            _paused = true;
+            for (var i = 0; i < 10; i++)
+                _manager.Tick(UpdatePhase.Update, 0f, 0.05f);
+
+            Assert.AreEqual(2, ui.Ticks);
+        }
+
+        [Test]
         public void PhasesAreIndependent()
         {
             var fixedSystem = new Recorder("fixed", null);

@@ -9,7 +9,8 @@ namespace Opti.Core.Pause
         None = 0,
         Menu = 1 << 0,
         LevelUp = 1 << 1,
-        GameOver = 1 << 2
+        GameOver = 1 << 2,
+        MainMenu = 1 << 3
     }
 
     public interface IPauseService

@@ -10,11 +10,13 @@ namespace Opti.Bootstrap
     [DisallowMultipleComponent]
     public sealed class Bootstrap : MonoBehaviour
     {
+        [SerializeField] private SceneReferences references;
+
         private GameContext _context;
 
         private void Awake()
         {
-            _context = new GameContext();
+            _context = new GameContext(references);
             _context.Start();
         }
 
