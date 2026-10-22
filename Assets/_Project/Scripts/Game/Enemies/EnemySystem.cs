@@ -1,0 +1,308 @@
+using System.Collections.Generic;
+using Opti.Core.Events;
+using Opti.Core.Loop;
+using Opti.Core.Pooling;
+using Opti.Game.Config;
+using Opti.Game.Events;
+using Opti.Game.Player;
+using Opti.Game.Spatial;
+using Opti.Game.Vfx;
+using UnityEngine;
+
+namespace Opti.Game.Enemies
+{
+    /// <summary>
+    /// Toda la lógica de enemigos en un solo sistema: movimiento, separación, altura del terreno,
+    /// ataques (delegados a IEnemyBehaviour), daño y muerte. Los enemigos no tienen MonoBehaviours.
+    /// </summary>
+    public sealed class EnemySystem : IUpdatable, IEnemySpawner, IEnemyRegistry, IEnemyActions
+    {
+        private const float SeparationRadius = 1.1f;
+        private const float SeparationStrength = 4f;
+        private const int GroundUpdateStride = 4;
+        private const float GroundProbeHeight = 6f;
+
+        private readonly IPlayerTarget _player;
+        private readonly IVfxService _vfx;
+        private readonly IEventBus _events;
+        private readonly WaveConfig _waves;
+        private readonly Dictionary<EnemyKind, EnemyConfig> _configs = new Dictionary<EnemyKind, EnemyConfig>();
+        private readonly Dictionary<EnemyKind, ObjectPool<EnemyEntity>> _pools = new Dictionary<EnemyKind, ObjectPool<EnemyEntity>>();
+        private readonly Dictionary<EnemyKind, IEnemyBehaviour> _behaviours = new Dictionary<EnemyKind, IEnemyBehaviour>();
+        private readonly List<EnemyEntity> _active;
+        private readonly List<EnemyEntity> _cellBuffer = new List<EnemyEntity>(64);
+        private readonly List<EnemyEntity> _randomBuffer = new List<EnemyEntity>(64);
+        private readonly SpatialGrid<EnemyEntity> _grid = new SpatialGrid<EnemyEntity>(2f);
+        private int _frame;
+        private int _alive;
+
+        public EnemySystem(EnemyConfig[] configs, WaveConfig waves, IPlayerTarget player, IVfxService vfx,
+            IEventBus events, IUpdateScheduler scheduler, Transform poolRoot)
+        {
+            _player = player;
+            _vfx = vfx;
+            _events = events;
+            _waves = waves;
+            _active = new List<EnemyEntity>(waves.maxAliveEnemies);
+
+            _behaviours[EnemyKind.Melee] = new MeleeBehaviour();
+            _behaviours[EnemyKind.Ranged] = new RangedBehaviour();
+            _behaviours[EnemyKind.Kamikaze] = new KamikazeBehaviour();
+
+            var prewarm = Mathf.Max(8, waves.maxAliveEnemies / Mathf.Max(1, configs.Length));
+            foreach (var config in configs)
+            {
+                var captured = config;
+                _configs[config.kind] = config;
+                var pool = new ObjectPool<EnemyEntity>(
+                    () => new EnemyEntity(captured, Object.Instantiate(captured.prefab, poolRoot)),
+                    e => e.View.SetActive(true),
+                    e => e.View.SetActive(false),
+                    prewarm,
+                    waves.maxAliveEnemies);
+                pool.Prewarm(prewarm);
+                _pools[config.kind] = pool;
+            }
+
+            scheduler.Register(this, UpdateRegistration.EveryFrame(UpdateOrder.Enemies));
+        }
+
+        public int AliveCount => _alive;
+
+        public bool Spawn(EnemyKind kind, Vector3 position, float healthMultiplier, float speedMultiplier, bool elite)
+        {
+            if (_alive >= _waves.maxAliveEnemies || !_pools.TryGetValue(kind, out var pool))
+                return false;
+
+            var enemy = pool.Get();
+            if (enemy == null)
+                return false;
+
+            var config = enemy.Config;
+            var scale = elite ? _waves.elite.scale : 1f;
+            enemy.MaxHealth = config.maxHealth * healthMultiplier * (elite ? _waves.elite.healthMultiplier : 1f);
+            enemy.Health = enemy.MaxHealth;
+            enemy.Speed = config.moveSpeed * speedMultiplier;
+            enemy.Radius = config.radius * scale;
+            enemy.Experience = config.experience * (elite ? _waves.elite.experienceMultiplier : 1);
+            enemy.Elite = elite;
+            enemy.AttackTimer = config.attackCooldown;
+            enemy.Alive = true;
+            enemy.Position = position;
+            enemy.GroundHeight = SampleGround(position, position.y);
+            enemy.Position.y = enemy.GroundHeight;
+            enemy.Transform.localScale = Vector3.one * scale;
+            enemy.Transform.position = enemy.Position;
+
+            _active.Add(enemy);
+            _alive++;
+            return true;
+        }
+
+        public void Tick(float deltaTime)
+        {
+            _frame++;
+            RemoveDead();
+
+            var playerPosition = _player.Position;
+            var halfExtents = _waves.arenaHalfExtents;
+
+            for (var i = 0; i < _active.Count; i++)
+            {
+                var enemy = _active[i];
+                if (!enemy.Alive)
+                    continue;
+
+                var velocity = _player.IsAlive
+                    ? _behaviours[enemy.Config.kind].Tick(enemy, _player, this, deltaTime)
+                    : Vector3.zero;
+
+                if (!enemy.Alive) // Un kamikaze puede explotar dentro de su Tick.
+                    continue;
+
+                velocity += Separation(enemy) * SeparationStrength;
+
+                var position = enemy.Position + velocity * deltaTime;
+                position.x = Mathf.Clamp(position.x, -halfExtents.x, halfExtents.x);
+                position.z = Mathf.Clamp(position.z, -halfExtents.y, halfExtents.y);
+
+                // El raycast al piso se reparte entre frames: cada enemigo lo hace 1 de cada N frames.
+                if ((i + _frame) % GroundUpdateStride == 0)
+                    enemy.GroundHeight = SampleGround(position, enemy.GroundHeight);
+                position.y = Mathf.Lerp(position.y, enemy.GroundHeight, Mathf.Min(1f, 12f * deltaTime));
+
+                var look = playerPosition - position;
+                look.y = 0f;
+                if (look.sqrMagnitude > 0.01f)
+                    enemy.Forward = look.normalized;
+
+                enemy.Position = position;
+                enemy.Transform.SetPositionAndRotation(position, Quaternion.LookRotation(enemy.Forward, Vector3.up));
+            }
+
+            RebuildGrid();
+        }
+
+        public void Query(Vector3 center, float radius, List<EnemyEntity> results)
+        {
+            results.Clear();
+            _cellBuffer.Clear();
+            _grid.QueryCells(center, radius + 1f, _cellBuffer);
+            for (var i = 0; i < _cellBuffer.Count; i++)
+            {
+                var enemy = _cellBuffer[i];
+                if (enemy.Alive && PlanarDistanceSqr(enemy.Position, center) <= Square(radius + enemy.Radius))
+                    results.Add(enemy);
+            }
+        }
+
+        public EnemyEntity FindNearest(Vector3 center, float maxRange)
+        {
+            EnemyEntity best = null;
+            var bestDistance = maxRange * maxRange;
+            for (var i = 0; i < _active.Count; i++)
+            {
+                var enemy = _active[i];
+                if (!enemy.Alive)
+                    continue;
+                var distance = PlanarDistanceSqr(enemy.Position, center);
+                if (distance < bestDistance)
+                {
+                    bestDistance = distance;
+                    best = enemy;
+                }
+            }
+            return best;
+        }
+
+        public EnemyEntity FindRandom(Vector3 center, float radius)
+        {
+            Query(center, radius, _randomBuffer);
+            return _randomBuffer.Count == 0 ? null : _randomBuffer[Random.Range(0, _randomBuffer.Count)];
+        }
+
+        public void Damage(EnemyEntity enemy, float amount)
+        {
+            if (!enemy.Alive)
+                return;
+
+            enemy.Health -= amount;
+            _vfx.Play(VfxKind.Hit, enemy.Position + Vector3.up);
+            if (enemy.Health <= 0f)
+                Kill(enemy, true);
+        }
+
+        public void FireProjectile(EnemyEntity enemy, Vector3 direction)
+        {
+            _events.Publish(new EnemyProjectileFired
+            {
+                Origin = enemy.Position + Vector3.up,
+                Direction = direction,
+                Speed = enemy.Config.special,
+                Damage = enemy.Config.damage
+            });
+        }
+
+        public void Explode(EnemyEntity enemy)
+        {
+            var radius = enemy.Config.special;
+            if (PlanarDistanceSqr(enemy.Position, _player.Position) <= Square(radius + _player.Radius))
+                _player.ApplyDamage(enemy.Config.damage);
+
+            _vfx.Play(VfxKind.Explosion, enemy.Position + Vector3.up * 0.5f);
+            Kill(enemy, false);
+        }
+
+        private void Kill(EnemyEntity enemy, bool byPlayer)
+        {
+            enemy.Alive = false;
+            enemy.View.SetActive(false);
+            _alive--;
+
+            if (!byPlayer)
+                return;
+
+            _vfx.Play(VfxKind.Death, enemy.Position + Vector3.up * 0.5f);
+            _events.Publish(new EnemyKilled
+            {
+                Kind = enemy.Config.kind,
+                Position = enemy.Position,
+                Experience = enemy.Experience,
+                Elite = enemy.Elite
+            });
+        }
+
+        /// <summary>
+        /// Los muertos se devuelven al pool recién al frame siguiente, cuando ya no están en la grilla:
+        /// así una consulta no puede devolver un enemigo reciclado en otra posición.
+        /// </summary>
+        private void RemoveDead()
+        {
+            for (var i = _active.Count - 1; i >= 0; i--)
+            {
+                var enemy = _active[i];
+                if (enemy.Alive)
+                    continue;
+
+                var last = _active.Count - 1;
+                _active[i] = _active[last];
+                _active.RemoveAt(last);
+                _pools[enemy.Config.kind].Release(enemy);
+            }
+        }
+
+        private Vector3 Separation(EnemyEntity enemy)
+        {
+            _cellBuffer.Clear();
+            _grid.QueryCells(enemy.Position, SeparationRadius, _cellBuffer);
+
+            var push = Vector3.zero;
+            for (var i = 0; i < _cellBuffer.Count; i++)
+            {
+                var other = _cellBuffer[i];
+                if (other == enemy || !other.Alive)
+                    continue;
+
+                var away = enemy.Position - other.Position;
+                away.y = 0f;
+                var distanceSqr = away.sqrMagnitude;
+                var minDistance = enemy.Radius + other.Radius;
+                if (distanceSqr >= minDistance * minDistance || distanceSqr < 0.0001f)
+                    continue;
+
+                var distance = Mathf.Sqrt(distanceSqr);
+                push += away / distance * (1f - distance / minDistance);
+            }
+            return push;
+        }
+
+        private void RebuildGrid()
+        {
+            _grid.Clear();
+            for (var i = 0; i < _active.Count; i++)
+            {
+                var enemy = _active[i];
+                if (enemy.Alive)
+                    _grid.Insert(enemy, enemy.Position);
+            }
+        }
+
+        private static float SampleGround(Vector3 position, float fallback)
+        {
+            var origin = new Vector3(position.x, position.y + GroundProbeHeight, position.z);
+            return Physics.Raycast(origin, Vector3.down, out var hit, GroundProbeHeight * 3f,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                ? hit.point.y
+                : fallback;
+        }
+
+        private static float PlanarDistanceSqr(Vector3 a, Vector3 b)
+        {
+            var dx = a.x - b.x;
+            var dz = a.z - b.z;
+            return dx * dx + dz * dz;
+        }
+
+        private static float Square(float value) => value * value;
+    }
+}

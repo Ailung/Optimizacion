@@ -1,0 +1,72 @@
+using Opti.Game.Config;
+using UnityEngine;
+
+namespace Opti.Game.Events
+{
+    // Eventos del juego. Son structs para que publicarlos no genere basura.
+
+    public struct GameStarted { }
+
+    public struct GameEnded
+    {
+        public bool Victory;
+    }
+
+    public struct RoundStarted
+    {
+        public int Round;      // 1..Total
+        public int Total;
+        public float Duration;
+    }
+
+    public struct RoundEnded
+    {
+        public int Round;
+    }
+
+    public struct EnemyKilled
+    {
+        public EnemyKind Kind;
+        public Vector3 Position;
+        public int Experience;
+        public bool Elite;
+    }
+
+    public struct DestructibleBroken
+    {
+        public Vector3 Position;
+    }
+
+    public struct PlayerHealthChanged
+    {
+        public float Current;
+        public float Max;
+    }
+
+    public struct PlayerDied { }
+
+    public struct ExperienceChanged
+    {
+        public int Current;
+        public int Required;
+        public int Level;
+    }
+
+    public struct LevelUpReached
+    {
+        public int Level;
+    }
+
+    public struct PauseToggleRequested { }
+}
+
+namespace Opti.Game.Events
+{
+    public struct EnemyProjectileFired
+    {
+        public Vector3 Origin;
+        public Vector3 Direction;
+        public float Speed;
+        public float Damage;
+    }
+}

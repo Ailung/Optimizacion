@@ -72,8 +72,15 @@ namespace Opti.Core.Loop
                 _phases[(int)entry.Registration.Phase].Remove(entry);
         }
 
-        /// <summary>Ejecuta una fase completa. Lo llama el PlayerLoopDriver una vez por fase y por frame.</summary>
-        public void Tick(UpdatePhase phase, float deltaTime)
+        /// <summary>Ejecuta una fase con el mismo delta para todos los sistemas (útil en tests).</summary>
+        public void Tick(UpdatePhase phase, float deltaTime) => Tick(phase, deltaTime, deltaTime);
+
+        /// <summary>
+        /// Ejecuta una fase completa. Lo llama el PlayerLoopDriver una vez por fase y por frame.
+        /// Los sistemas pausables reciben el delta escalado; los no pausables (UI) reciben el delta
+        /// sin escalar, porque con la pausa Time.timeScale vale 0 y si no nunca avanzarían.
+        /// </summary>
+        public void Tick(UpdatePhase phase, float deltaTime, float unscaledDeltaTime)
         {
             var paused = _isPaused();
             var entries = _phases[(int)phase];
@@ -87,14 +94,15 @@ namespace Opti.Core.Loop
                     if (entry.Removed || (paused && entry.Registration.Pausable))
                         continue;
 
+                    var delta = entry.Registration.Pausable ? deltaTime : unscaledDeltaTime;
                     var interval = entry.Registration.Interval;
                     if (interval <= 0f)
                     {
-                        entry.Target.Tick(deltaTime);
+                        entry.Target.Tick(delta);
                         continue;
                     }
 
-                    entry.Accumulated += deltaTime;
+                    entry.Accumulated += delta;
                     if (entry.Accumulated < interval)
                         continue;
 

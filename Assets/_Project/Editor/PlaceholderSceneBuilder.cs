@@ -1,0 +1,448 @@
+using Opti.Game.Config;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
+
+namespace Opti.Editor
+{
+    /// <summary>
+    /// Menú "Opti > Crear escena de prueba": genera una escena jugable con primitivas, materiales,
+    /// prefabs, partículas y configs por defecto, todo ya conectado al Bootstrap.
+    /// Sirve para probar la arquitectura antes de importar los assets definitivos de la Asset Store:
+    /// después alcanza con reemplazar los prefabs en las configs.
+    /// </summary>
+    public static class PlaceholderSceneBuilder
+    {
+        private const string Root = "Assets/_Project/Generated";
+        private const string MaterialsPath = Root + "/Materials";
+        private const string PrefabsPath = Root + "/Prefabs";
+        private const string ConfigPath = Root + "/Config";
+        private const string ScenePath = "Assets/_Project/Scenes/Game.unity";
+        private const string UxmlPath = "Assets/_Project/UI/GameUI.uxml";
+        private const string ThemePath = "Assets/_Project/UI/OptiRuntimeTheme.tss";
+        private const int IgnoreRaycastLayer = 2;
+
+        [MenuItem("Opti/Crear escena de prueba")]
+        public static void Build()
+        {
+            if (AssetDatabase.IsValidFolder(Root) &&
+                !EditorUtility.DisplayDialog("Opti", $"Se va a regenerar {Root} y {ScenePath}. Los cambios hechos a mano en esos assets se pierden.", "Regenerar", "Cancelar"))
+                return;
+
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
+                return;
+
+            AssetDatabase.DeleteAsset(Root);
+            EnsureFolder(Root);
+            EnsureFolder(MaterialsPath);
+            EnsureFolder(PrefabsPath);
+            EnsureFolder(ConfigPath);
+            EnsureFolder("Assets/_Project/Scenes");
+
+            // La escena se crea antes que los prefabs para que las primitivas temporales
+            // no ensucien la escena que el usuario tenía abierta.
+            var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            var config = CreateConfigs();
+            PopulateScene(scene, config);
+
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[Opti] Escena de prueba creada en {ScenePath}.");
+        }
+
+        // ---------------------------------------------------------------- configs
+
+        private static GameConfig CreateConfigs()
+        {
+            var meleeView = CreateEnemyPrefab("Enemy_Melee", PrimitiveType.Capsule, new Color(0.85f, 0.2f, 0.2f), new Vector3(0.9f, 0.9f, 0.9f), 0.9f);
+            var rangedView = CreateEnemyPrefab("Enemy_Ranged", PrimitiveType.Cylinder, new Color(0.55f, 0.25f, 0.85f), new Vector3(0.8f, 0.9f, 0.8f), 0.9f);
+            var kamikazeView = CreateEnemyPrefab("Enemy_Kamikaze", PrimitiveType.Sphere, new Color(1f, 0.55f, 0.1f), new Vector3(0.8f, 0.8f, 0.8f), 0.45f);
+
+            var knifeView = CreateGlowPrefab("Projectile_Knife", PrimitiveType.Cube, new Color(0.8f, 0.9f, 1f), new Vector3(0.12f, 0.12f, 0.7f));
+            var orbView = CreateGlowPrefab("Projectile_Orb", PrimitiveType.Sphere, new Color(0.2f, 0.9f, 1f), Vector3.one * 0.6f);
+            var enemyShotView = CreateGlowPrefab("Projectile_Enemy", PrimitiveType.Sphere, new Color(1f, 0.2f, 0.8f), Vector3.one * 0.4f);
+            var gemView = CreateGlowPrefab("Pickup_Experience", PrimitiveType.Cube, new Color(0.25f, 0.55f, 1f), Vector3.one * 0.3f);
+            var healView = CreateGlowPrefab("Pickup_Heal", PrimitiveType.Sphere, new Color(0.2f, 1f, 0.35f), Vector3.one * 0.5f);
+
+            var player = Asset<PlayerConfig>("PlayerConfig");
+
+            var melee = Enemy("Enemy_Melee", EnemyKind.Melee, meleeView, 10f, 3f, 8f, 0.6f, 1f, 1, 0f, 0.5f);
+            var ranged = Enemy("Enemy_Ranged", EnemyKind.Ranged, rangedView, 8f, 2.5f, 6f, 10f, 2.5f, 2, 9f, 0.5f);
+            var kamikaze = Enemy("Enemy_Kamikaze", EnemyKind.Kamikaze, kamikazeView, 5f, 6.5f, 20f, 0.8f, 0f, 2, 2.5f, 0.4f);
+
+            var slash = Weapon("Weapon_Melee", WeaponKind.Melee, "Tajo", "Golpe automático en semicírculo delante tuyo.", null, 12f, 2.5f, 2.8f, 0f, 1);
+            var knife = Weapon("Weapon_Knife", WeaponKind.Knife, "Cuchillos", "Lanza cuchillos al enemigo más cercano.", knifeView, 8f, 1.2f, 0f, 18f, 1);
+            var orbit = Weapon("Weapon_Orbit", WeaponKind.Orbit, "Orbes", "Orbes que giran a tu alrededor.", orbView, 6f, 0.5f, 2.6f, 180f, 2);
+            var lightning = Weapon("Weapon_Lightning", WeaponKind.Lightning, "Rayo", "Rayos sobre enemigos cercanos.", null, 20f, 3f, 14f, 0f, 2);
+
+            var catalog = Asset<UpgradeCatalog>("UpgradeCatalog");
+            catalog.startingWeapon = slash;
+            catalog.weapons = new[] { slash, knife, orbit, lightning };
+            catalog.passives = new[]
+            {
+                Passive("Passive_MoveSpeed", PassiveKind.MoveSpeed, "Botas", "+10% velocidad de movimiento.", 0.1f),
+                Passive("Passive_MaxHealth", PassiveKind.MaxHealth, "Corazón", "+20 de vida máxima.", 20f),
+                Passive("Passive_AttackSpeed", PassiveKind.AttackSpeed, "Furia", "+12% velocidad de ataque.", 0.12f),
+                Passive("Passive_Damage", PassiveKind.Damage, "Filo", "+15% de daño.", 0.15f),
+                Passive("Passive_Pickup", PassiveKind.PickupRadius, "Imán", "+25% radio de recolección.", 0.25f)
+            };
+
+            var progression = Asset<ProgressionConfig>("ProgressionConfig");
+            progression.experienceGemPrefab = gemView;
+            progression.healPickupPrefab = healView;
+
+            var vfx = Asset<VfxConfig>("VfxConfig");
+            vfx.entries = new[]
+            {
+                Vfx(VfxKind.Hit, CreateBurst("Vfx_Hit", new Color(1f, 0.9f, 0.5f), 8, 4f, 0.25f, 0.12f, ParticleSystemShapeType.Sphere, false), 0.4f, 96),
+                Vfx(VfxKind.Death, CreateBurst("Vfx_Death", new Color(0.9f, 0.15f, 0.15f), 18, 5f, 0.5f, 0.2f, ParticleSystemShapeType.Sphere, false), 0.7f, 64),
+                Vfx(VfxKind.Explosion, CreateBurst("Vfx_Explosion", new Color(1f, 0.5f, 0.1f), 40, 9f, 0.6f, 0.35f, ParticleSystemShapeType.Sphere, true), 0.8f, 16),
+                Vfx(VfxKind.Slash, CreateBurst("Vfx_Slash", new Color(0.9f, 0.95f, 1f), 30, 7f, 0.25f, 0.18f, ParticleSystemShapeType.Cone, false), 0.4f, 8),
+                Vfx(VfxKind.Lightning, CreateBurst("Vfx_Lightning", new Color(0.6f, 0.8f, 1f), 30, 12f, 0.3f, 0.2f, ParticleSystemShapeType.Cone, true), 0.5f, 16),
+                Vfx(VfxKind.LevelUp, CreateBurst("Vfx_LevelUp", new Color(1f, 0.85f, 0.2f), 60, 6f, 1f, 0.25f, ParticleSystemShapeType.Sphere, false), 1.2f, 2)
+            };
+            EditorUtility.SetDirty(vfx);
+
+            var game = Asset<GameConfig>("GameConfig");
+            game.player = player;
+            game.enemies = new[] { melee, ranged, kamikaze };
+            game.waves = Asset<WaveConfig>("WaveConfig");
+            game.upgrades = catalog;
+            game.progression = progression;
+            game.vfx = vfx;
+            game.enemyProjectilePrefab = enemyShotView;
+
+            EditorUtility.SetDirty(catalog);
+            EditorUtility.SetDirty(progression);
+            EditorUtility.SetDirty(game);
+            return game;
+        }
+
+        private static EnemyConfig Enemy(string name, EnemyKind kind, GameObject prefab, float health, float speed, float damage,
+            float range, float cooldown, int experience, float special, float radius)
+        {
+            var config = Asset<EnemyConfig>(name);
+            config.kind = kind;
+            config.prefab = prefab;
+            config.maxHealth = health;
+            config.moveSpeed = speed;
+            config.damage = damage;
+            config.attackRange = range;
+            config.attackCooldown = cooldown;
+            config.experience = experience;
+            config.special = special;
+            config.radius = radius;
+            EditorUtility.SetDirty(config);
+            return config;
+        }
+
+        private static WeaponConfig Weapon(string name, WeaponKind kind, string displayName, string description, GameObject prefab,
+            float damage, float cooldown, float range, float speed, int count)
+        {
+            var config = Asset<WeaponConfig>(name);
+            config.kind = kind;
+            config.displayName = displayName;
+            config.description = description;
+            config.projectilePrefab = prefab;
+            config.damage = damage;
+            config.cooldown = cooldown;
+            config.range = range;
+            config.speed = speed;
+            config.count = count;
+            EditorUtility.SetDirty(config);
+            return config;
+        }
+
+        private static PassiveConfig Passive(string name, PassiveKind kind, string displayName, string description, float value)
+        {
+            var config = Asset<PassiveConfig>(name);
+            config.kind = kind;
+            config.displayName = displayName;
+            config.description = description;
+            config.valuePerLevel = value;
+            EditorUtility.SetDirty(config);
+            return config;
+        }
+
+        private static VfxEntry Vfx(VfxKind kind, GameObject prefab, float lifetime, int poolSize)
+            => new VfxEntry { kind = kind, prefab = prefab, lifetime = lifetime, poolSize = poolSize };
+
+        private static T Asset<T>(string name) where T : ScriptableObject
+        {
+            var asset = ScriptableObject.CreateInstance<T>();
+            AssetDatabase.CreateAsset(asset, $"{ConfigPath}/{name}.asset");
+            return asset;
+        }
+
+        // ---------------------------------------------------------------- prefabs
+
+        private static GameObject CreateEnemyPrefab(string name, PrimitiveType shape, Color color, Vector3 scale, float height)
+        {
+            var root = new GameObject(name);
+            var body = CreatePrimitive(shape, root.transform, GetMaterial(name, color, false), scale, new Vector3(0f, height, 0f));
+            // Los ojos dan dirección a la primitiva y suman un material más (y un draw call más) por enemigo,
+            // a propósito, para tener algo que optimizar.
+            CreatePrimitive(PrimitiveType.Cube, body.transform, GetMaterial("Eyes", Color.black, false),
+                new Vector3(0.6f, 0.15f, 0.2f), new Vector3(0f, 0.25f, 0.45f));
+            return SavePrefab(root, name);
+        }
+
+        private static GameObject CreateGlowPrefab(string name, PrimitiveType shape, Color color, Vector3 scale)
+        {
+            var root = new GameObject(name);
+            var visual = CreatePrimitive(shape, root.transform, GetMaterial(name, color, true), scale, Vector3.zero);
+            visual.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            return SavePrefab(root, name);
+        }
+
+        private static GameObject CreateBurst(string name, Color color, int count, float speed, float lifetime, float size,
+            ParticleSystemShapeType shapeType, bool withLight)
+        {
+            var root = new GameObject(name);
+            var particles = root.AddComponent<ParticleSystem>();
+            particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            var main = particles.main;
+            main.playOnAwake = false;
+            main.loop = false;
+            main.duration = lifetime;
+            main.startLifetime = lifetime;
+            main.startSpeed = speed;
+            main.startSize = size;
+            main.startColor = color;
+            main.maxParticles = count;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+
+            var emission = particles.emission;
+            emission.rateOverTime = 0f;
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, (short)count) });
+
+            var shape = particles.shape;
+            shape.shapeType = shapeType;
+            shape.radius = 0.3f;
+            shape.angle = 35f;
+            if (name == "Vfx_Lightning")
+                shape.rotation = new Vector3(-90f, 0f, 0f); // El cono apunta hacia arriba.
+
+            var renderer = root.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = ParticleMaterial(name, color);
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+
+            if (withLight)
+            {
+                var lightObject = new GameObject("Flash");
+                lightObject.transform.SetParent(root.transform, false);
+                lightObject.transform.localPosition = Vector3.up;
+                var light = lightObject.AddComponent<Light>();
+                light.type = LightType.Point;
+                light.color = color;
+                light.range = 6f;
+                light.intensity = 3f;
+                light.shadows = LightShadows.None;
+            }
+
+            return SavePrefab(root, name);
+        }
+
+        private static GameObject CreatePrimitive(PrimitiveType type, Transform parent, Material material, Vector3 scale, Vector3 position)
+        {
+            var primitive = GameObject.CreatePrimitive(type);
+            primitive.transform.SetParent(parent, false);
+            primitive.transform.localPosition = position;
+            primitive.transform.localScale = scale;
+            Object.DestroyImmediate(primitive.GetComponent<Collider>()); // Las colisiones se resuelven por distancia.
+            primitive.GetComponent<Renderer>().sharedMaterial = material;
+            return primitive;
+        }
+
+        private static GameObject SavePrefab(GameObject root, string name)
+        {
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{PrefabsPath}/{name}.prefab");
+            Object.DestroyImmediate(root);
+            return prefab;
+        }
+
+        private static Material GetMaterial(string name, Color color, bool emissive)
+        {
+            var path = $"{MaterialsPath}/{name}.mat";
+            var existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (existing != null)
+                return existing;
+
+            var material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { enableInstancing = true };
+            material.SetColor("_BaseColor", color);
+            if (emissive)
+            {
+                material.EnableKeyword("_EMISSION");
+                material.SetColor("_EmissionColor", color * 2f);
+                material.globalIlluminationFlags = MaterialGlobalIlluminationFlags.None;
+            }
+            AssetDatabase.CreateAsset(material, path);
+            return material;
+        }
+
+        private static Material ParticleMaterial(string name, Color color)
+        {
+            var material = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+            material.SetColor("_BaseColor", color);
+            AssetDatabase.CreateAsset(material, $"{MaterialsPath}/{name}.mat");
+            return material;
+        }
+
+        // ---------------------------------------------------------------- escena
+
+        private static void PopulateScene(Scene scene, GameConfig config)
+        {
+            RenderSettings.ambientMode = AmbientMode.Flat;
+            RenderSettings.ambientLight = new Color(0.35f, 0.38f, 0.45f);
+
+            var sun = new GameObject("Directional Light").AddComponent<Light>();
+            sun.type = LightType.Directional;
+            sun.shadows = LightShadows.Soft;
+            sun.intensity = 1.3f;
+            sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+
+            var cameraObject = new GameObject("Main Camera") { tag = "MainCamera" };
+            var camera = cameraObject.AddComponent<Camera>();
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            camera.backgroundColor = new Color(0.1f, 0.12f, 0.16f);
+            cameraObject.AddComponent<AudioListener>();
+            cameraObject.transform.SetPositionAndRotation(new Vector3(0f, 18f, -13f), Quaternion.Euler(55f, 0f, 0f));
+
+            BuildArena(config.waves.arenaHalfExtents);
+            var destructibles = BuildDestructibles(config.waves.arenaHalfExtents);
+            var player = BuildPlayer();
+            var ui = BuildUi();
+
+            var bootstrap = new GameObject("Bootstrap").AddComponent<Bootstrap.Bootstrap>();
+            var serialized = new SerializedObject(bootstrap);
+            serialized.FindProperty("references.config").objectReferenceValue = config;
+            serialized.FindProperty("references.player").objectReferenceValue = player;
+            serialized.FindProperty("references.camera").objectReferenceValue = camera;
+            serialized.FindProperty("references.ui").objectReferenceValue = ui;
+            serialized.FindProperty("references.destructibles").objectReferenceValue = destructibles;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+        }
+
+        private static void BuildArena(Vector2 halfExtents)
+        {
+            var parent = new GameObject("Arena").transform;
+            var ground = GetMaterial("Ground", new Color(0.32f, 0.42f, 0.3f), false);
+            var stone = GetMaterial("Stone", new Color(0.5f, 0.5f, 0.55f), false);
+            var size = new Vector3(halfExtents.x * 2f + 4f, 1f, halfExtents.y * 2f + 4f);
+
+            Block("Ground", parent, ground, new Vector3(0f, -0.5f, 0f), size, Quaternion.identity);
+
+            const float wallHeight = 3f;
+            Block("Wall_N", parent, stone, new Vector3(0f, wallHeight * 0.5f, size.z * 0.5f), new Vector3(size.x, wallHeight, 1f), Quaternion.identity);
+            Block("Wall_S", parent, stone, new Vector3(0f, wallHeight * 0.5f, -size.z * 0.5f), new Vector3(size.x, wallHeight, 1f), Quaternion.identity);
+            Block("Wall_E", parent, stone, new Vector3(size.x * 0.5f, wallHeight * 0.5f, 0f), new Vector3(1f, wallHeight, size.z), Quaternion.identity);
+            Block("Wall_W", parent, stone, new Vector3(-size.x * 0.5f, wallHeight * 0.5f, 0f), new Vector3(1f, wallHeight, size.z), Quaternion.identity);
+
+            // Plataformas con rampas: dan variaciones de altura al mapa.
+            var platforms = new[]
+            {
+                new Vector3(-18f, 0f, 14f), new Vector3(18f, 0f, 16f), new Vector3(-16f, 0f, -18f),
+                new Vector3(20f, 0f, -14f), new Vector3(0f, 0f, 24f)
+            };
+            for (var i = 0; i < platforms.Length; i++)
+            {
+                var height = 1f + (i % 3) * 0.6f;
+                var center = platforms[i];
+                Block($"Platform_{i}", parent, stone, center + Vector3.up * (height * 0.5f), new Vector3(8f, height, 8f), Quaternion.identity);
+                var rampLength = height * 3f;
+                var angle = Mathf.Atan2(height, rampLength) * Mathf.Rad2Deg;
+                Block($"Ramp_{i}", parent, stone,
+                    center + new Vector3(0f, height * 0.5f - 0.25f, -4f - rampLength * 0.5f + 0.3f),
+                    new Vector3(4f, 0.5f, Mathf.Sqrt(rampLength * rampLength + height * height)),
+                    Quaternion.Euler(-angle, 0f, 0f));
+            }
+        }
+
+        private static Transform BuildDestructibles(Vector2 halfExtents)
+        {
+            var parent = new GameObject("Destructibles").transform;
+            var wood = GetMaterial("Barrel", new Color(0.55f, 0.35f, 0.18f), false);
+            var random = new System.Random(7);
+            for (var i = 0; i < 24; i++)
+            {
+                var x = (float)(random.NextDouble() * 2 - 1) * (halfExtents.x - 4f);
+                var z = (float)(random.NextDouble() * 2 - 1) * (halfExtents.y - 4f);
+                if (Mathf.Abs(x) < 5f && Mathf.Abs(z) < 5f)
+                    continue; // Que no aparezcan encima del jugador.
+                var barrel = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+                barrel.name = $"Barrel_{i}";
+                barrel.transform.SetParent(parent, false);
+                barrel.transform.localPosition = new Vector3(x, 0.6f, z);
+                barrel.transform.localScale = new Vector3(0.9f, 0.6f, 0.9f);
+                barrel.GetComponent<Renderer>().sharedMaterial = wood;
+            }
+            return parent;
+        }
+
+        private static CharacterController BuildPlayer()
+        {
+            var player = new GameObject("Player") { layer = IgnoreRaycastLayer };
+            player.transform.position = new Vector3(0f, 0.1f, 0f);
+            var controller = player.AddComponent<CharacterController>();
+            controller.center = new Vector3(0f, 1f, 0f);
+            controller.height = 2f;
+            controller.radius = 0.5f;
+
+            var body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+            body.name = "Body";
+            body.layer = IgnoreRaycastLayer;
+            body.transform.SetParent(player.transform, false);
+            body.transform.localPosition = new Vector3(0f, 1f, 0f);
+            Object.DestroyImmediate(body.GetComponent<Collider>());
+            body.GetComponent<Renderer>().sharedMaterial = GetMaterial("Player", new Color(0.2f, 0.45f, 0.95f), false);
+
+            var visor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            visor.name = "Visor";
+            visor.layer = IgnoreRaycastLayer;
+            visor.transform.SetParent(body.transform, false);
+            visor.transform.localPosition = new Vector3(0f, 0.4f, 0.4f);
+            visor.transform.localScale = new Vector3(0.7f, 0.2f, 0.3f);
+            Object.DestroyImmediate(visor.GetComponent<Collider>());
+            visor.GetComponent<Renderer>().sharedMaterial = GetMaterial("Eyes", Color.black, false);
+            return controller;
+        }
+
+        private static UIDocument BuildUi()
+        {
+            var panel = ScriptableObject.CreateInstance<PanelSettings>();
+            panel.themeStyleSheet = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(ThemePath);
+            panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+            panel.referenceResolution = new Vector2Int(1920, 1080);
+            AssetDatabase.CreateAsset(panel, $"{ConfigPath}/PanelSettings.asset");
+
+            var document = new GameObject("UI").AddComponent<UIDocument>();
+            document.panelSettings = panel;
+            document.visualTreeAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(UxmlPath);
+            return document;
+        }
+
+        private static void Block(string name, Transform parent, Material material, Vector3 position, Vector3 scale, Quaternion rotation)
+        {
+            var block = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            block.name = name;
+            block.transform.SetParent(parent, false);
+            block.transform.SetPositionAndRotation(position, rotation);
+            block.transform.localScale = scale;
+            block.GetComponent<Renderer>().sharedMaterial = material;
+        }
+
+        private static void EnsureFolder(string path)
+        {
+            if (AssetDatabase.IsValidFolder(path))
+                return;
+            var slash = path.LastIndexOf('/');
+            AssetDatabase.CreateFolder(path.Substring(0, slash), path.Substring(slash + 1));
+        }
+    }
+}
