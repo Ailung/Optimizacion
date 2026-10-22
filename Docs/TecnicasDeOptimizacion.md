@@ -1,0 +1,90 @@
+# Técnicas de optimización
+
+Qué técnicas usa el proyecto, dónde están en el código, cuáles faltan aplicar y cómo medirlas. Los objetivos de la consigna son **60 FPS en build Standalone**, **un máximo de 500 draw calls** con waves avanzadas, **sin memory leaks** y **evidencia de profiling**.
+
+Estados: ✅ implementado · 🔜 pendiente (para aplicar cuando el Profiler lo justifique)
+
+---
+
+## 1. CPU
+
+| Estado | Técnica | Dónde / cómo |
+|---|---|---|
+| ✅ | **Custom Update Manager.** Un solo loop recorre todos los sistemas, en lugar de cientos de `Update()` que Unity invoca uno por uno desde C++. | `Core/Loop/UpdateManager.cs`, enganchado al PlayerLoop en `PlayerLoopDriver.cs` |
+| ✅ | **Frecuencia por sistema.** Lo que no necesita correr en cada frame corre cada N segundos. | `UpdateRegistration.Every(0.25f, …)`. La UI se refresca 4 veces por segundo. |
+| ✅ | **Sistemas en lugar de un script por entidad.** Un `for` sobre una lista de datos, sin un MonoBehaviour por enemigo. | `EnemySystem`, `ProjectileSystem`, `PickupSystem`, `VfxService` |
+| ✅ | **Grilla espacial.** Las consultas por radio miran solo las celdas cercanas, no todos contra todos. | `Game/Spatial/SpatialGrid.cs`, usada en golpes, proyectiles y separación |
+| ✅ | **Colisiones por distancia.** Enemigos, balas y gemas no tienen Collider ni Rigidbody, y la física no los simula. | `CombatService`, `ProjectileSystem.HitPlayer` |
+| ✅ | **Trabajo repartido entre frames.** El raycast al piso de cada enemigo se hace 1 de cada 4 frames. | `EnemySystem.GroundUpdateStride` |
+| ✅ | **Topes de carga.** Hay un máximo de enemigos vivos, de pickups y de cada pool. | `WaveConfig.maxAliveEnemies`, `ProgressionConfig.maxPickups` |
+| ✅ | **Comparar distancias al cuadrado.** Se usa `sqrMagnitude` en lugar de `magnitude` para evitar raíces cuadradas. | En todos los chequeos de rango |
+| 🔜 | **Jobs + Burst** para mover enemigos en paralelo, con `IJobParallelForTransform` y `TransformAccessArray`. | Candidato si `EnemySystem.Tick` domina el CPU con muchos enemigos. |
+| 🔜 | **`RaycastCommand`** para hacer los raycasts al piso en lote. | Reemplaza a `Physics.Raycast` en `EnemySystem.SampleGround`. |
+| 🔜 | **`FindNearest` con la grilla.** Hoy recorre todos los enemigos. | `EnemySystem.FindNearest`, usado por los Cuchillos |
+
+## 2. Memoria y Garbage Collector
+
+El objetivo es que la categoría **GC Alloc** del Profiler quede en ~0 B por frame durante el gameplay.
+
+| Estado | Técnica | Dónde / cómo |
+|---|---|---|
+| ✅ | **Object Pooling** con prewarm y tope de tamaño, para enemigos, proyectiles, gemas, curaciones y VFX. No hay `Instantiate`/`Destroy` durante el juego. | `Core/Pooling/ObjectPool.cs` |
+| ✅ | **Eventos `struct`.** Publicarlos no aloca memoria. | `Core/Events/EventBus.cs`, `Game/Events/GameEvents.cs` |
+| ✅ | **Buffers reutilizados.** Las listas se crean una vez y se hace `Clear()` en lugar de `new`. | Buffers de consulta en `EnemySystem` y `CombatService`, celdas de la grilla |
+| ✅ | **Swap-remove.** Para borrar de una lista se mueve el último al hueco, sin reacomodar ni alocar. | `EnemySystem.RemoveDead`, `ProjectileSystem.Despawn` |
+| ✅ | **UI con dirty flag.** Los strings del HUD se regeneran solo si algo cambió, como máximo 4 veces por segundo. | `GameUiPresenter.Tick` |
+| ✅ | **Limpieza al salir.** Se desengancha el PlayerLoop, se limpian las suscripciones y se destruyen los pools. Es lo que evita leaks entre escenas. | `GameContext.Dispose` |
+| 🔜 | **Revisar lambdas y closures en caliente.** Solo se crean al inicio, pero hay que confirmarlo con el Profiler (*GC Alloc* + *Call Stacks*). | — |
+
+## 3. GPU y draw calls
+
+Esta es la parte que más depende del asset de la Asset Store. **Primero hay que medir sin optimizar** (para la comparación) y después aplicar estas técnicas en orden.
+
+| Estado | Técnica | Cómo aplicarla |
+|---|---|---|
+| ✅ | **GPU Instancing** en los materiales de enemigos, proyectiles y pickups. | Los materiales generados tienen `enableInstancing = true`. |
+| ✅ | **Sin sombras en lo chico.** Proyectiles, pickups y partículas no proyectan sombras. | `ShadowCastingMode.Off` en el generador de escena |
+| 🔜 | **SRP Batcher.** Verificar que esté activo en el URP Asset y que los shaders del asset importado sean compatibles. | URP Asset > *SRP Batcher*. Los shaders incompatibles aparecen en el Frame Debugger. |
+| 🔜 | **Static Batching** del escenario. | Marcar como *Static* (Batching Static) todo lo que no se mueve: piso, paredes, plataformas y props. |
+| 🔜 | **Reducir materiales.** Unificar los materiales del asset y usar un atlas de texturas cuando compartan shader. | Cada material distinto rompe el batch. |
+| 🔜 | **Combinar meshes** de props repetidos que no se mueven. | `Mesh.CombineMeshes` o una herramienta del editor |
+| 🔜 | **LOD Groups** para los modelos pesados del asset. | Componente LOD Group con 2 o 3 niveles |
+| 🔜 | **Occlusion Culling** y distancias de culling por capa. | Window > Rendering > Occlusion Culling, y `Camera.layerCullDistances` |
+| 🔜 | **Luces y sombras.** Dejar una sola luz direccional con sombras, bajar la distancia y las cascadas de sombras, y limitar las luces por objeto en el URP Asset. | Hoy los VFX de explosión y rayo tienen una luz puntual (sin sombras). Si cuestan, se reemplazan por emisión. |
+| 🔜 | **Partículas.** Bajar `maxParticles`, usar materiales de partículas compartidos y desactivar las colisiones de partículas. | Prefabs de `Generated/Prefabs/Vfx_*` |
+| 🔜 | **Calidad de render.** Ajustar resolución de sombras, MSAA y render scale en el URP Asset de PC. | `Assets/Settings/PC_RPAsset.asset` |
+
+## 4. UI
+
+| Estado | Técnica | Dónde / cómo |
+|---|---|---|
+| ✅ | **UI Toolkit.** Agrupa el dibujo de la UI en muy pocos draw calls. | `UI/GameUI.uxml`, `GameUiPresenter.cs` |
+| ✅ | **Mostrar y ocultar con `display`** en lugar de crear y destruir elementos. | `GameUiPresenter.SetVisible` |
+| ✅ | **Actualización no frecuente y solo si cambió** (dirty flag). | `GameUiPresenter.Tick` |
+
+---
+
+## 5. Reglas para el equipo al escribir código
+
+1. **Nunca usar `Update()`, `FixedUpdate()` ni `LateUpdate()`.** Implementar `IUpdatable` y registrarse en el `IUpdateScheduler`.
+2. **Nada de MonoBehaviours nuevos sin consultarlo**, porque hay un máximo de 3. Hoy hay 1 (`Bootstrap`).
+3. **Nada de `Instantiate`/`Destroy` en gameplay.** Usar un `ObjectPool<T>`.
+4. **No usar `new` dentro de `Tick()`** para clases, listas, arrays, strings ni lambdas. Reservar en el constructor y reutilizar.
+5. **Prohibido usar `FindObjectOfType`, `GameObject.Find` y `GetComponent` en caliente.** Las dependencias llegan por constructor desde `GameContext`.
+6. **Comunicar sistemas con interfaces o eventos `struct`**, nunca con referencias a clases concretas de otros sistemas.
+7. **Como máximo 10 campos expuestos por script.** La configuración va en ScriptableObjects.
+8. **Todo lo que se suscribe tiene que poder limpiarse** en el `Dispose` del contexto.
+
+## 6. Cómo medir (evidencia para la entrega)
+
+Para medir hay que hacer una **build Development** (File > Build Profiles > *Development Build* + *Autoconnect Profiler*) y conectar el Profiler. Medir en el Editor infla los números.
+
+1. **CPU Usage Profiler con waves activas.** Conviene bajar `roundDuration` para llegar rápido a las rondas pesadas. La captura tiene que mostrar:
+   - el tiempo de frame (objetivo ≤ 16,6 ms para 60 FPS);
+   - la columna **GC Alloc** (objetivo ~0 B por frame en gameplay);
+   - el módulo **Rendering** con **Batches / Draw Calls** (objetivo ≤ 500).
+2. **Memory Profiler** (paquete `com.unity.memoryprofiler`): tomar **al menos dos snapshots**, por ejemplo en la ronda 3 y en la ronda 10, y compararlos con *Compare Snapshots*. Si no hay leaks, la memoria administrada y la cantidad de objetos se mantienen estables.
+3. **Comparación de pooling:** medir los picos de **GC Alloc** y el tiempo de `Instantiate`/`Destroy` en una versión sin pool contra la versión actual. `ObjectPool.CreatedCount` muestra cuántos objetos se crearon en total.
+4. **Antes y después de cada optimización de GPU:** capturar los draw calls y el tiempo de render sin optimizar, aplicar la técnica y volver a capturar. Ver el detalle de cada draw call en el **Frame Debugger** (Window > Analysis > Frame Debugger).
+
+Conviene guardar las capturas en una carpeta `Docs/Profiling/`, con el nombre de la ronda y de la técnica, para armar la entrega.
