@@ -1,0 +1,19 @@
+using UnityEngine;
+
+namespace Opti.Game.Config
+{
+    /// <summary>Raíz de la configuración. Bootstrap solo necesita esta referencia.</summary>
+    [CreateAssetMenu(menuName = "Opti/Game Config", fileName = "GameConfig")]
+    public sealed class GameConfig : ScriptableObject
+    {
+        public PlayerConfig player;
+        public EnemyConfig[] enemies;
+        public WaveConfig waves;
+        public UpgradeCatalog upgrades;
+        public ProgressionConfig progression;
+        public VfxConfig vfx;
+        [Tooltip("Vista del proyectil enemigo.")]
+        public GameObject enemyProjectilePrefab;
+        public float enemyProjectileRadius = 0.3f;
+    }
+}
