@@ -31,7 +31,7 @@ namespace Opti.Game.Enemies
         private readonly Dictionary<EnemyKind, IEnemyBehaviour> _behaviours = new Dictionary<EnemyKind, IEnemyBehaviour>();
         private readonly List<EnemyEntity> _active;
         private readonly List<EnemyEntity> _cellBuffer = new List<EnemyEntity>(64);
-        private readonly List<EnemyEntity> _randomBuffer = new List<EnemyEntity>(64);
+        private readonly List<EnemyEntity> _nearestBuffer = new List<EnemyEntity>(64);
         private readonly SpatialGrid<EnemyEntity> _grid = new SpatialGrid<EnemyEntity>(2f);
         private int _frame;
         private int _alive;
@@ -158,27 +158,47 @@ namespace Opti.Game.Enemies
 
         public EnemyEntity FindNearest(Vector3 center, float maxRange)
         {
+            // Usa la grilla: solo se miran las celdas dentro del rango, no todos los enemigos.
+            Query(center, maxRange, _nearestBuffer);
             EnemyEntity best = null;
-            var bestDistance = maxRange * maxRange;
-            for (var i = 0; i < _active.Count; i++)
+            var bestDistance = float.MaxValue;
+            for (var i = 0; i < _nearestBuffer.Count; i++)
             {
-                var enemy = _active[i];
-                if (!enemy.Alive)
-                    continue;
-                var distance = PlanarDistanceSqr(enemy.Position, center);
+                var distance = PlanarDistanceSqr(_nearestBuffer[i].Position, center);
                 if (distance < bestDistance)
                 {
                     bestDistance = distance;
-                    best = enemy;
+                    best = _nearestBuffer[i];
                 }
             }
             return best;
         }
 
-        public EnemyEntity FindRandom(Vector3 center, float radius)
+        public void FindNearest(Vector3 center, float maxRange, int count, List<EnemyEntity> results)
         {
-            Query(center, radius, _randomBuffer);
-            return _randomBuffer.Count == 0 ? null : _randomBuffer[Random.Range(0, _randomBuffer.Count)];
+            results.Clear();
+            Query(center, maxRange, _nearestBuffer);
+
+            // Selección parcial: para pocos objetivos (count chico) es más barato que ordenar toda la lista.
+            while (results.Count < count && _nearestBuffer.Count > 0)
+            {
+                var bestIndex = 0;
+                var bestDistance = PlanarDistanceSqr(_nearestBuffer[0].Position, center);
+                for (var i = 1; i < _nearestBuffer.Count; i++)
+                {
+                    var distance = PlanarDistanceSqr(_nearestBuffer[i].Position, center);
+                    if (distance < bestDistance)
+                    {
+                        bestDistance = distance;
+                        bestIndex = i;
+                    }
+                }
+
+                results.Add(_nearestBuffer[bestIndex]);
+                var last = _nearestBuffer.Count - 1;
+                _nearestBuffer[bestIndex] = _nearestBuffer[last];
+                _nearestBuffer.RemoveAt(last);
+            }
         }
 
         public void Damage(EnemyEntity enemy, float amount)
