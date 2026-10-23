@@ -18,10 +18,11 @@ namespace Opti.Game.Enemies
         /// <summary>Llena <paramref name="results"/> con los enemigos vivos dentro del radio (distancia exacta en XZ).</summary>
         void Query(Vector3 center, float radius, List<EnemyEntity> results);
 
+        /// <summary>El enemigo vivo más cercano dentro de <paramref name="maxRange"/>, o null. Es la base del autoapuntado.</summary>
         EnemyEntity FindNearest(Vector3 center, float maxRange);
 
-        /// <summary>Un enemigo vivo al azar dentro del radio, o null.</summary>
-        EnemyEntity FindRandom(Vector3 center, float radius);
+        /// <summary>Llena <paramref name="results"/> con hasta <paramref name="count"/> enemigos, del más cercano al más lejano.</summary>
+        void FindNearest(Vector3 center, float maxRange, int count, List<EnemyEntity> results);
 
         void Damage(EnemyEntity enemy, float amount);
     }

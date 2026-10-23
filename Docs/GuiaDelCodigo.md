@@ -104,10 +104,11 @@ Para saber qué enemigos tocó una bala, lo ingenuo es comparar la bala contra *
 
 - `IWeapon` / `WeaponBase` resuelven el nivel, el cooldown (escalado por velocidad de ataque) y el daño (escalado por nivel y pasivas).
 - Hay cuatro armas:
-  - **Tajo** (melee inicial): golpe en semicírculo delante tuyo cada 2,5 s.
+  - **Tajo** (melee inicial): golpe en semicírculo cada 2,5 s, orientado hacia el enemigo más cercano.
   - **Cuchillos:** proyectiles al enemigo más cercano.
   - **Orbes:** giran alrededor tuyo.
-  - **Rayo:** cae sobre enemigos al azar.
+  - **Rayo:** cae sobre los enemigos más cercanos.
+- **Autoapuntado:** las armas buscan el objetivo con `IEnemyRegistry.FindNearest`, que usa la grilla espacial, y calculan la dirección con `AutoAim.DirectionTo`. Si no hay ningún enemigo en rango, atacan hacia donde mira el jugador.
 - **Al subir de nivel**, `ExperienceSystem` publica `LevelUpReached` y `UpgradeSystem` pausa el juego y ofrece 3 opciones. Se aplican las reglas de tu concept: máximo 5 upgrades distintos, cada uno hasta nivel 5, y el Tajo no cuenta para el máximo.
 
 ## 10. Configuración (ScriptableObjects)
