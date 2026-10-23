@@ -29,9 +29,7 @@ namespace Opti.Game.Weapons
         {
             var origin = _player.Position + Vector3.up;
             var target = _enemies.FindNearest(origin, Config.speed * Lifetime);
-            var direction = target != null ? target.Position + Vector3.up - origin : _player.Facing;
-            direction.y = 0f;
-            direction = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector3.forward;
+            var direction = AutoAim.DirectionTo(target, origin, _player.Facing);
 
             var count = Count;
             var start = -SpreadDegrees * (count - 1) * 0.5f;

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Opti.Game.Config;
 using Opti.Game.Enemies;
 using Opti.Game.Player;
@@ -6,7 +7,7 @@ using UnityEngine;
 
 namespace Opti.Game.Weapons
 {
-    /// <summary>Cae un rayo sobre enemigos al azar cerca del jugador, con daño en área.</summary>
+    /// <summary>Con autoapuntado: cae un rayo sobre cada uno de los enemigos más cercanos, con daño en área.</summary>
     public sealed class LightningWeapon : WeaponBase
     {
         private const float StrikeRadius = 1.5f;
@@ -15,6 +16,7 @@ namespace Opti.Game.Weapons
         private readonly IEnemyRegistry _enemies;
         private readonly Combat.ICombatService _combat;
         private readonly IVfxService _vfx;
+        private readonly List<EnemyEntity> _targets = new List<EnemyEntity>(4);
 
         public LightningWeapon(WeaponConfig config, PlayerStats stats, IPlayerTarget player, IEnemyRegistry enemies,
             Combat.ICombatService combat, IVfxService vfx)
@@ -28,15 +30,12 @@ namespace Opti.Game.Weapons
 
         protected override void Fire()
         {
-            var count = Count;
             var damage = Damage;
-            for (var i = 0; i < count; i++)
+            // Se eligen los objetivos antes de dañar, para que un rayo no mate a uno y el siguiente lo busque de nuevo.
+            _enemies.FindNearest(_player.Position, Config.range, Count, _targets);
+            for (var i = 0; i < _targets.Count; i++)
             {
-                var target = _enemies.FindRandom(_player.Position, Config.range);
-                if (target == null)
-                    return;
-
-                var point = target.Position;
+                var point = _targets[i].Position;
                 _vfx.Play(VfxKind.Lightning, point);
                 _combat.HitArea(point, StrikeRadius, damage);
             }

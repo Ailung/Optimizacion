@@ -20,7 +20,7 @@ Estados: ✅ implementado · 🔜 pendiente (para aplicar cuando el Profiler lo 
 | ✅ | **Comparar distancias al cuadrado.** Se usa `sqrMagnitude` en lugar de `magnitude` para evitar raíces cuadradas. | En todos los chequeos de rango |
 | 🔜 | **Jobs + Burst** para mover enemigos en paralelo, con `IJobParallelForTransform` y `TransformAccessArray`. | Candidato si `EnemySystem.Tick` domina el CPU con muchos enemigos. |
 | 🔜 | **`RaycastCommand`** para hacer los raycasts al piso en lote. | Reemplaza a `Physics.Raycast` en `EnemySystem.SampleGround`. |
-| 🔜 | **`FindNearest` con la grilla.** Hoy recorre todos los enemigos. | `EnemySystem.FindNearest`, usado por los Cuchillos |
+| ✅ | **Autoapuntado con la grilla.** `FindNearest` mira solo las celdas dentro del rango, y para varios objetivos hace una selección parcial en lugar de ordenar toda la lista. | `EnemySystem.FindNearest`, usado por Tajo, Cuchillos y Rayo |
 
 ## 2. Memoria y Garbage Collector
 
