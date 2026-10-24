@@ -90,8 +90,8 @@ Se usan pools para enemigos, proyectiles (los del jugador y los enemigos), gemas
 4. **ProjectileSystem** mueve las balas y, consultando la grilla, chequea si tocaron algo.
 5. **WeaponSystem** descuenta el cooldown de cada arma, y las que están listas disparan.
 6. **PickupSystem** atrae las gemas cercanas y suma la XP.
-7. **VfxService** devuelve al pool las partículas que terminaron.
-8. **CameraFollowSystem** sigue al jugador (fase Late).
+7. **VfxService** devuelve al pool las partículas que terminaron. En la misma fase, **PlayerDamageFeedback** tiñe de rojo y hace parpadear al jugador después de un golpe (con `MaterialPropertyBlock`, sin instanciar materiales); fuera de un golpe no hace nada.
+8. **CameraFollowSystem** sigue al jugador (fase Late) y tiembla un instante cuando recibe daño. La UI suma un borde rojo que se desvanece con una transición de USS. Los tres escuchan el evento `PlayerDamaged`.
 9. **GameUiPresenter** actualiza los textos, solo 4 veces por segundo y solo si algo cambió.
 
 ## 8. La grilla espacial (optimización de CPU)

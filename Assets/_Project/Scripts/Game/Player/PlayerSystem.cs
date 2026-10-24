@@ -85,6 +85,7 @@ namespace Opti.Game.Player
             _invulnerableTimer = _config.invulnerability;
             _health = Mathf.Max(0f, _health - amount);
             PublishHealth();
+            _events.Publish(new PlayerDamaged { Amount = amount, Position = Position });
 
             if (!IsAlive)
                 _events.Publish(new PlayerDied());
