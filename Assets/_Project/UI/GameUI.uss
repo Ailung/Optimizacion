@@ -2,6 +2,24 @@
     flex-grow: 1;
 }
 
+.damage-flash {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    border-width: 28px;
+    border-color: rgba(230, 30, 30, 0.75);
+    opacity: 0;
+    transition-property: opacity;
+    transition-duration: 0.35s;
+}
+
+.damage-flash--on {
+    opacity: 1;
+    transition-duration: 0s;
+}
+
 .hud {
     position: absolute;
     left: 0;

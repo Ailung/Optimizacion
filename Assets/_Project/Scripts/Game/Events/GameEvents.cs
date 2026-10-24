@@ -43,6 +43,12 @@ namespace Opti.Game.Events
         public float Max;
     }
 
+    public struct PlayerDamaged
+    {
+        public float Amount;
+        public Vector3 Position;
+    }
+
     public struct PlayerDied { }
 
     public struct ExperienceChanged

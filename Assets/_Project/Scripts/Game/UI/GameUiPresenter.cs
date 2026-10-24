@@ -19,6 +19,8 @@ namespace Opti.Game.UI
     public sealed class GameUiPresenter : IUpdatable
     {
         private const float RefreshInterval = 0.25f;
+        private const string DamageFlashOn = "damage-flash--on";
+        private const long DamageFlashHoldMs = 60;
 
         private readonly UIDocument _document;
         private readonly IGameFlow _flow;
@@ -27,7 +29,8 @@ namespace Opti.Game.UI
 
         private VisualElement _hud, _mainMenu, _pauseMenu, _levelUp, _result;
         private Label _round, _timer, _kills, _level, _hp, _resultTitle, _resultDetail;
-        private VisualElement _hpFill, _xpFill;
+        private VisualElement _hpFill, _xpFill, _damageFlash;
+        private IVisualElementScheduledItem _damageFlashOff;
         private readonly Button[] _options = new Button[3];
         private bool _bound;
 
@@ -51,6 +54,7 @@ namespace Opti.Game.UI
             events.Subscribe<EnemyKilled>(_ => { _killCount++; _hudDirty = true; });
             events.Subscribe<RoundStarted>(_ => _hudDirty = true);
             events.Subscribe<PlayerHealthChanged>(e => { _hpCurrent = e.Current; _hpMax = e.Max; _hudDirty = true; });
+            events.Subscribe<PlayerDamaged>(_ => FlashDamage());
             events.Subscribe<ExperienceChanged>(e => { _xpCurrent = e.Current; _xpRequired = e.Required; _playerLevel = e.Level; _hudDirty = true; });
 
             // No pausable: la UI tiene que seguir respondiendo con el juego en pausa.
@@ -102,6 +106,10 @@ namespace Opti.Game.UI
             _hp = root.Q<Label>("hp-label");
             _hpFill = root.Q("hp-fill");
             _xpFill = root.Q("xp-fill");
+            _damageFlash = root.Q("damage-flash");
+            // Se crea una sola vez y se reprograma en cada golpe: no aloca un callback por golpe.
+            _damageFlashOff = _damageFlash.schedule.Execute(() => _damageFlash.RemoveFromClassList(DamageFlashOn));
+            _damageFlashOff.Pause();
             _resultTitle = root.Q<Label>("result-title");
             _resultDetail = root.Q<Label>("result-detail");
 
@@ -168,6 +176,16 @@ namespace Opti.Game.UI
             }
 
             SetVisible(_levelUp, true);
+        }
+
+        private void FlashDamage()
+        {
+            if (!_bound)
+                return;
+
+            // La clase pone el borde rojo al instante; al quitarla, la transición del USS lo desvanece.
+            _damageFlash.AddToClassList(DamageFlashOn);
+            _damageFlashOff.ExecuteLater(DamageFlashHoldMs);
         }
 
         private void HideOptions() => SetVisible(_levelUp, false);
