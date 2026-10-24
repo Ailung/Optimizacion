@@ -68,7 +68,7 @@ namespace Opti.Game.Weapons
         {
             switch (config.kind)
             {
-                case WeaponKind.Melee: return new MeleeWeapon(config, _stats, _player, _enemies, _combat, _vfx);
+                case WeaponKind.Melee: return new MeleeWeapon(config, _stats, _player, _enemies, _combat, _vfx, _viewRoot);
                 case WeaponKind.Knife: return new KnifeWeapon(config, _stats, _player, _enemies, _projectiles);
                 case WeaponKind.Orbit: return new OrbitWeapon(config, _stats, _player, _combat, _viewRoot);
                 case WeaponKind.Lightning: return new LightningWeapon(config, _stats, _player, _enemies, _combat, _vfx);

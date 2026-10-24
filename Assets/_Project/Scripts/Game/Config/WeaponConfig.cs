@@ -12,7 +12,7 @@ namespace Opti.Game.Config
         public WeaponKind kind;
         public string displayName = "Arma";
         [TextArea] public string description;
-        [Tooltip("Vista del proyectil u orbe. El melee y el rayo usan VFX y no la necesitan.")]
+        [Tooltip("Vista del arma: proyectil (Knife), orbe (Orbit) u hoja del tajo (Melee, apuntando a +Z con largo 1). El rayo no la usa.")]
         public GameObject projectilePrefab;
         public float damage = 10f;
         public float cooldown = 1f;
