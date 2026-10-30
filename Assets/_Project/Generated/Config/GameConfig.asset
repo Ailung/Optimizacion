@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b38604ed83dcb3b4ea30dd6e58e524ed, type: 3}
+  m_Name: GameConfig
+  m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.GameConfig
+  player: {fileID: 11400000, guid: 5ef57e3cce4a37a4c9746697f77a39d5, type: 2}
+  enemies:
+  - {fileID: 11400000, guid: c45e5af21f4f2d64eb3e9ce8d967ec72, type: 2}
+  - {fileID: 11400000, guid: aaceefd3320ce3047824cc6fa2c0faf8, type: 2}
+  - {fileID: 11400000, guid: 3ec9d9cf32cbbe64fbef7b8b53386318, type: 2}
+  waves: {fileID: 11400000, guid: aa3a7eb41a322da459814c64c3911d3a, type: 2}
+  upgrades: {fileID: 11400000, guid: 8815bf10b32dc7b488c8939a31f29dad, type: 2}
+  progression: {fileID: 11400000, guid: d919344f002836a44a58b6d833110223, type: 2}
+  vfx: {fileID: 11400000, guid: e7552df8fb176db46b5393d5c4756140, type: 2}
+  enemyProjectilePrefab: {fileID: 887790967427302733, guid: d1e75bf32c073b74ab5ff4f1ba9dff0e, type: 3}
+  enemyProjectileRadius: 0.3

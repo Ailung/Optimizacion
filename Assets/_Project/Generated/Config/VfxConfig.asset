@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 17fd5c1d0f5d9c542b11cd40dd60702b, type: 3}
+  m_Name: VfxConfig
+  m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.VfxConfig
+  entries:
+  - kind: 0
+    prefab: {fileID: 5373380288473930966, guid: 444b3bec6250f0847a3412c13cfbe633, type: 3}
+    lifetime: 0.4
+    poolSize: 96
+  - kind: 1
+    prefab: {fileID: 3178307911486063237, guid: e195bbe531d63404aa8023d59c8b5fd9, type: 3}
+    lifetime: 0.7
+    poolSize: 64
+  - kind: 2
+    prefab: {fileID: 662979903912798231, guid: 11bef9d8b3f92ba41a6d975b933faa49, type: 3}
+    lifetime: 0.8
+    poolSize: 16
+  - kind: 3
+    prefab: {fileID: 4857769913135177941, guid: 44340bfc6373f6b47a8aab198c930aae, type: 3}
+    lifetime: 0.4
+    poolSize: 8
+  - kind: 4
+    prefab: {fileID: 3253206365552209402, guid: 389e78ec863566b46b0b8985859683ea, type: 3}
+    lifetime: 0.5
+    poolSize: 16
+  - kind: 5
+    prefab: {fileID: 4222950862259140879, guid: 728f0f5fea44cd742a44c50e1abf0076, type: 3}
+    lifetime: 1.2
+    poolSize: 2
