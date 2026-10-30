@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb856080b5f623849b8972a0c5149c42, type: 3}
+  m_Name: Enemy_Kamikaze
+  m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.EnemyConfig
+  kind: 2
+  prefab: {fileID: 2271938832924562023, guid: 3e2d01af775bdfc4a80843d7cfcc0979, type: 3}
+  maxHealth: 5
+  moveSpeed: 6.5
+  damage: 20
+  attackRange: 0.8
+  attackCooldown: 0
+  experience: 2
+  special: 2.5
+  radius: 0.4
