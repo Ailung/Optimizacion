@@ -64,6 +64,40 @@ namespace Opti.Game.Events
     }
 
     public struct PauseToggleRequested { }
+
+    public struct PlayerJumped
+    {
+        public Vector3 Position;
+    }
+
+    public struct WeaponFired
+    {
+        public WeaponKind Kind;
+        public Vector3 Position;
+    }
+
+    public struct EnemyDamaged
+    {
+        public EnemyKind Kind;
+        public Vector3 Position;
+    }
+
+    /// <summary>Un kamikaze explotó. No cuenta como baja del jugador, por eso no es un EnemyKilled.</summary>
+    public struct EnemyExploded
+    {
+        public Vector3 Position;
+    }
+
+    public struct EliteSpawned
+    {
+        public Vector3 Position;
+    }
+
+    public struct PickupCollected
+    {
+        public Vector3 Position;
+        public bool Heal;
+    }
 }
 
 namespace Opti.Game.Events

@@ -1,0 +1,73 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0b92214979809ca4395a9b298d5255f1, type: 3}
+  m_Name: AudioConfig
+  m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.AudioConfig
+  masterVolume: 1
+  channels:
+  - channel: 0
+    volume: 0.9
+    voices: 8
+    output: {fileID: 0}
+  - channel: 1
+    volume: 0.7
+    voices: 12
+    output: {fileID: 0}
+  - channel: 2
+    volume: 0.8
+    voices: 6
+    output: {fileID: 0}
+  - channel: 3
+    volume: 0.55
+    voices: 0
+    output: {fileID: 0}
+  spatial:
+    minDistance: 22
+    maxDistance: 55
+    rolloff: 1
+    dopplerLevel: 0
+  music:
+    menu: {fileID: 8300000, guid: 3b6e17468e463db44a4bb8dd0445a762, type: 3}
+    rounds:
+    - {fileID: 8300000, guid: 073320a0b4bc91a4d8912c3f717be7eb, type: 3}
+    - {fileID: 8300000, guid: a09343bf0c595a44c941751834dc9349, type: 3}
+    - {fileID: 8300000, guid: 4d885a87a8432aa41a58f21d210fe413, type: 3}
+    victory: {fileID: 8300000, guid: 72497cf1a673dfc40a03aa372fc0978d, type: 3}
+    defeat: {fileID: 8300000, guid: 34173c023f010f444a18a73486ea91d1, type: 3}
+    crossfadeSeconds: 1.5
+    pauseVolume: 0.35
+  player:
+    hurt: {fileID: 11400000, guid: 8c8b9aae7dad630439bf30d93b52a68c, type: 2}
+    death: {fileID: 11400000, guid: 1084148a13955d642bcadbf6c21eb37a, type: 2}
+    jump: {fileID: 11400000, guid: 5b8b5349fa64abf42bc2f45b266b4b9d, type: 2}
+    levelUp: {fileID: 11400000, guid: 3c15e27ec0ace6b4e99f13fd2d5ef03a, type: 2}
+    pickupExperience: {fileID: 11400000, guid: 1cf7abeb382f072428bbcb5811bbfabe, type: 2}
+    pickupHeal: {fileID: 11400000, guid: 87b9e1d6a8edb624bb0daf5ca01b76e4, type: 2}
+    weapons:
+    - weapon: 0
+      cue: {fileID: 11400000, guid: 17f66739e7c034849afd6be45a1091df, type: 2}
+    - weapon: 1
+      cue: {fileID: 11400000, guid: 1f6d9e903d2ce1c439a15c567c3d11d1, type: 2}
+    - weapon: 3
+      cue: {fileID: 11400000, guid: c34e6a1fa36bb754c896eafb98a2f30e, type: 2}
+  enemies:
+    hit: {fileID: 11400000, guid: ca874ea7016ceff44a340a696b5804da, type: 2}
+    death: {fileID: 11400000, guid: 1972067759fbace4faf288018273670f, type: 2}
+    eliteDeath: {fileID: 11400000, guid: 17de9f01fa1d2cd4d9484d08d43b7055, type: 2}
+    eliteSpawn: {fileID: 11400000, guid: 25347dfbc85ae9440b0f71194040832a, type: 2}
+    explosion: {fileID: 11400000, guid: debfac80cf0cbfd4d903a8c6bf8e3d80, type: 2}
+    shot: {fileID: 11400000, guid: c7bc783d5aba4b748b831a2f4b58f651, type: 2}
+  world:
+    ambience: {fileID: 8300000, guid: d996c2c3be840954982a1fcd251771c8, type: 3}
+    ambienceFadeSeconds: 2
+    destructibleBreak: {fileID: 11400000, guid: 4f756b141bb3a9e47a9330778550b73e, type: 2}
+    roundStart: {fileID: 11400000, guid: 3b57bac2a2ff3634996033e4e2bceaba, type: 2}

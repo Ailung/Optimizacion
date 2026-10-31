@@ -31,14 +31,15 @@ namespace Opti.Game.Weapons
             OnLevelUp();
         }
 
-        public virtual void Tick(float deltaTime)
+        public virtual bool Tick(float deltaTime)
         {
             _cooldownTimer -= deltaTime;
             if (_cooldownTimer > 0f)
-                return;
+                return false;
 
             _cooldownTimer = Config.cooldown * Stats.CooldownMultiplier;
             Fire();
+            return true;
         }
 
         protected abstract void Fire();

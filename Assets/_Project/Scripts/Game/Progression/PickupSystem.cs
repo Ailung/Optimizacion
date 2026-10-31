@@ -36,6 +36,7 @@ namespace Opti.Game.Progression
         private readonly PlayerStats _stats;
         private readonly IExperienceSink _experience;
         private readonly ProgressionConfig _config;
+        private readonly IEventBus _events;
 
         public PickupSystem(ProgressionConfig config, IPlayerTarget player, PlayerStats stats, IExperienceSink experience,
             IEventBus events, IUpdateScheduler scheduler, Transform poolRoot)
@@ -44,6 +45,7 @@ namespace Opti.Game.Progression
             _player = player;
             _stats = stats;
             _experience = experience;
+            _events = events;
             _active = new List<Pickup>(config.maxPickups);
             _gems = CreatePool(config.experienceGemPrefab, poolRoot, config.maxPickups);
             _heals = CreatePool(config.healPickupPrefab, poolRoot, 16);
@@ -90,6 +92,7 @@ namespace Opti.Game.Progression
                 _player.Heal(_config.healAmount);
             else
                 _experience.AddExperience(pickup.Experience);
+            _events.Publish(new PickupCollected { Position = pickup.Position, Heal = pickup.Heal });
             pickup.Pool.Release(pickup);
         }
 

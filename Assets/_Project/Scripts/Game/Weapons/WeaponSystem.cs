@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using Opti.Core.Events;
 using Opti.Core.Loop;
 using Opti.Game.Combat;
 using Opti.Game.Config;
 using Opti.Game.Enemies;
+using Opti.Game.Events;
 using Opti.Game.Player;
 using Opti.Game.Projectiles;
 using Opti.Game.Vfx;
@@ -27,10 +29,11 @@ namespace Opti.Game.Weapons
         private readonly IEnemyRegistry _enemies;
         private readonly IProjectileSpawner _projectiles;
         private readonly IVfxService _vfx;
+        private readonly IEventBus _events;
         private readonly Transform _viewRoot;
 
         public WeaponSystem(PlayerStats stats, IPlayerTarget player, ICombatService combat, IEnemyRegistry enemies,
-            IProjectileSpawner projectiles, IVfxService vfx, Transform viewRoot, IUpdateScheduler scheduler)
+            IProjectileSpawner projectiles, IVfxService vfx, IEventBus events, Transform viewRoot, IUpdateScheduler scheduler)
         {
             _stats = stats;
             _player = player;
@@ -38,6 +41,7 @@ namespace Opti.Game.Weapons
             _enemies = enemies;
             _projectiles = projectiles;
             _vfx = vfx;
+            _events = events;
             _viewRoot = viewRoot;
             scheduler.Register(this, UpdateRegistration.EveryFrame(UpdateOrder.Combat));
         }
@@ -47,7 +51,11 @@ namespace Opti.Game.Weapons
             if (!_player.IsAlive)
                 return;
             for (var i = 0; i < _weapons.Count; i++)
-                _weapons[i].Tick(deltaTime);
+            {
+                var weapon = _weapons[i];
+                if (weapon.Tick(deltaTime))
+                    _events.Publish(new WeaponFired { Kind = weapon.Config.kind, Position = _player.Position });
+            }
         }
 
         public IWeapon Find(WeaponConfig config)

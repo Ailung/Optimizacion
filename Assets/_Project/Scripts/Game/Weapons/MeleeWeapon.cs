@@ -55,10 +55,10 @@ namespace Opti.Game.Weapons
 
         private float Range => Config.range * (1f + 0.1f * (Level - 1));
 
-        public override void Tick(float deltaTime)
+        public override bool Tick(float deltaTime)
         {
             AnimateSwing(deltaTime);
-            base.Tick(deltaTime);
+            return base.Tick(deltaTime);
         }
 
         protected override void Fire()
