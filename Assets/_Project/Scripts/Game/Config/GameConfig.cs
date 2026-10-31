@@ -12,6 +12,8 @@ namespace Opti.Game.Config
         public UpgradeCatalog upgrades;
         public ProgressionConfig progression;
         public VfxConfig vfx;
+        [Tooltip("Opcional: sin AudioConfig el juego corre en silencio.")]
+        public AudioConfig audio;
         [Tooltip("Vista del proyectil enemigo.")]
         public GameObject enemyProjectilePrefab;
         public float enemyProjectileRadius = 0.3f;

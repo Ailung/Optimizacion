@@ -29,7 +29,7 @@ namespace Opti.Game.Weapons
             SyncOrbCount();
         }
 
-        public override void Tick(float deltaTime)
+        public override bool Tick(float deltaTime)
         {
             _angle += Config.speed * deltaTime;
             var center = _player.Position + Vector3.up;
@@ -37,7 +37,7 @@ namespace Opti.Game.Weapons
             for (var i = 0; i < _orbs.Count; i++)
                 _orbs[i].position = OrbPosition(center, _angle + step * i);
 
-            base.Tick(deltaTime);
+            return base.Tick(deltaTime);
         }
 
         protected override void Fire()

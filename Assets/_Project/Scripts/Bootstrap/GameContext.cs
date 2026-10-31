@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Opti.Core.Events;
 using Opti.Core.Loop;
 using Opti.Core.Pause;
+using Opti.Game.Audio;
 using Opti.Game.Combat;
 using Opti.Game.Config;
 using Opti.Game.Enemies;
@@ -66,7 +67,7 @@ namespace Opti.Bootstrap
             var combat = new CombatService(enemies, destructibles);
             var projectiles = new ProjectileSystem(combat, player, events, scheduler, pools,
                 config.enemyProjectilePrefab, config.enemyProjectileRadius);
-            var weapons = new Game.Weapons.WeaponSystem(stats, player, combat, enemies, projectiles, vfx, pools, scheduler);
+            var weapons = new Game.Weapons.WeaponSystem(stats, player, combat, enemies, projectiles, vfx, events, pools, scheduler);
 
             // Progresión y flujo de la partida
             var experience = new ExperienceSystem(config.progression, events);
@@ -80,9 +81,37 @@ namespace Opti.Bootstrap
             new CameraFollowSystem(scene.camera.transform, player, config.player.damageFeedback, events, scheduler);
             new PlayerDamageFeedback(scene.player.transform, config.player, vfx, events, scheduler);
             new GameUiPresenter(scene.ui, flow, upgrades, rounds, events, scheduler);
+            InstallAudio(config.audio, scene.camera.transform, player, flow, pause, events, scheduler, pools);
 
             player.PublishHealth();
             experience.Publish();
+        }
+
+        /// <summary>
+        /// Audio: un servicio de efectos con voces en pool, dos reproductores de temas (música y ambiente)
+        /// y un traductor de eventos por dominio. Ningún sistema de gameplay depende del audio.
+        /// </summary>
+        private void InstallAudio(AudioConfig config, Transform listener, IPlayerTarget player, IGameFlow flow,
+            IPauseService pause, IEventBus events, IUpdateScheduler scheduler, Transform pools)
+        {
+            if (config == null)
+                return;
+
+            var root = new GameObject("[Audio]").transform;
+            root.SetParent(pools, false);
+
+            var volumes = new AudioVolumes(config);
+            var sfx = new SfxService(config, volumes, listener, root, scheduler);
+            var music = new CrossfadeTrackPlayer(AudioChannel.Music, config, volumes, config.music.crossfadeSeconds,
+                ignoreListenerPause: true, root, scheduler);
+            var ambience = new CrossfadeTrackPlayer(AudioChannel.World, config, volumes, config.world.ambienceFadeSeconds,
+                ignoreListenerPause: false, root, scheduler);
+
+            Track(new AudioPauseBinding(pause));
+            Track(new PlayerAudio(config.player, sfx, player, events));
+            Track(new EnemyAudio(config.enemies, sfx, events));
+            Track(new WorldAudio(config.world, sfx, ambience, events));
+            Track(new MusicDirector(config.music, music, flow, pause, events));
         }
 
         private T Track<T>(T disposable) where T : IDisposable

@@ -43,12 +43,13 @@ Bootstrap (MonoBehaviour: solo Awake/OnDestroy, 1 campo SceneReferences)
         └── Dispose() al destruir la escena
 ```
 
-- **Loop:** cada sistema se registra en su constructor, p. ej. `scheduler.Register(this, UpdateRegistration.EveryFrame(UpdateOrder.Enemies));`. Una registración define fase (Update/Fixed/Late), orden (`UpdateOrder`: Input → Player → Waves → Enemies → Projectiles → Combat → Pickups → VFX → Camera → UI), intervalo (`Every(0.25f, …)` para lo no frecuente) y si es pausable.
+- **Loop:** cada sistema se registra en su constructor, p. ej. `scheduler.Register(this, UpdateRegistration.EveryFrame(UpdateOrder.Enemies));`. Una registración define fase (Update/Fixed/Late), orden (`UpdateOrder`: Input → Player → Waves → Enemies → Projectiles → Combat → Pickups → VFX → Audio → Camera → UI), intervalo (`Every(0.25f, …)` para lo no frecuente) y si es pausable.
 - **Pausa:** `PauseService` con motivos acumulables (menú, Esc, level-up, game over); pone `Time.timeScale = 0`. La UI no es pausable.
 - **Eventos:** `EventBus` tipado con eventos `struct` (sin GC), definidos en `Game/Events/GameEvents.cs`.
 - **Colisiones:** por distancia sobre `SpatialGrid` (celdas de 2 m). Enemigos, balas y gemas no tienen Collider ni Rigidbody.
 - **Config:** todos los números del juego están en ScriptableObjects (`Generated/Config`), no en código.
 - **UI:** UI Toolkit (`UI/GameUI.uxml` + `.uss`), manejada por `GameUiPresenter` (C# puro, refresca 4 veces por segundo con dirty flag).
+- **Audio:** C# puro, sin MonoBehaviour. Los sistemas de gameplay solo publican eventos; `PlayerAudio`, `EnemyAudio`, `WorldAudio` y `MusicDirector` los traducen a sonidos. `SfxService` tiene un pool fijo de AudioSources por canal (`VoiceAllocator`: voz libre O(1), robo por importancia O(log n)) y `CrossfadeTrackPlayer` maneja música y ambiente. Todo se configura en `AudioConfig` + `SoundCue` (ScriptableObjects). Sin `AudioConfig` en `GameConfig`, el juego corre en silencio.
 
 ### Carpetas
 
@@ -60,7 +61,9 @@ Assets/_Project/
     Core/Pause/           PauseService
     Core/Events/          EventBus
     Core/Pooling/         ObjectPool<T>, GameObjectPoolFactory
-    Game/Config/          ScriptableObjects y enums (EnemyKind, WeaponKind, …)
+    Core/Collections/     IndexedMinHeap<T>, EnumSize<T>
+    Game/Config/          ScriptableObjects y enums (EnemyKind, WeaponKind, …); Audio/ tiene AudioConfig y SoundCue
+    Game/Audio/           SfxService, VoiceAllocator, CrossfadeTrackPlayer, MusicDirector, Player/Enemy/WorldAudio
     Game/Player/          PlayerSystem, PlayerStats
     Game/Enemies/         EnemySystem + IEnemyBehaviour (Melee, Ranged, Kamikaze)
     Game/Spatial/         SpatialGrid
@@ -85,6 +88,7 @@ Docs/                     GuiaDelCodigo.md, Arquitectura.md, TecnicasDeOptimizac
 - **Sistema nuevo:** clase que implementa `IUpdatable`, se registra en su constructor y se construye en `GameContext.InstallGame`.
 - **Enemigo nuevo:** implementar `IEnemyBehaviour`, registrarlo en el diccionario de `EnemySystem` y crear su `EnemyConfig`.
 - **Arma nueva:** heredar de `WeaponBase`, agregar el `case` en `WeaponSystem.Create` y crear su `WeaponConfig`.
+- **Sonido nuevo para un evento que ya existe:** crear un `SoundCue` y asignarlo en `AudioConfig`, sin tocar código. **Para un evento nuevo:** publicar un evento `struct` desde el sistema de gameplay, sumar el campo `SoundCue` al `*SoundSet` del dominio (≤ 10 campos) y suscribirse en el `*Audio` correspondiente (registrar el cue en el constructor, desuscribir en `Dispose`).
 - Si agregás un asset o setting que la escena necesita, generalo también desde `PlaceholderSceneBuilder` para que el menú lo cree.
 
 ## Reglas al escribir código
@@ -110,8 +114,9 @@ Docs/                     GuiaDelCodigo.md, Arquitectura.md, TecnicasDeOptimizac
 ## Probar en Unity (lo hace Alan)
 
 1. Abrir con Unity `6000.3.13f1`.
-2. Menú **Opti > Crear escena de prueba**: genera `Assets/_Project/Scenes/Game.unity` (y la agrega al Build), con mapa con alturas, barriles, jugador, luces con sombras, prefabs, partículas, materiales y todas las configs en `Assets/_Project/Generated`, y conecta todo al `Bootstrap`.
+2. Menú **Opti > Crear escena de prueba**: genera `Assets/_Project/Scenes/Game.unity` (y la agrega al Build), con mapa con alturas, barriles, jugador, luces con sombras, prefabs, partículas, materiales, sonidos placeholder sintetizados (`Generated/Audio`) y todas las configs en `Assets/_Project/Generated`, y conecta todo al `Bootstrap`.
 3. Play en `Game.unity`. Para llegar rápido a rondas pesadas, bajar `roundDuration` en `WaveConfig`.
+   - Para sumar solo el audio a una escena existente, sin regenerarla: **Opti > Audio > Agregar sonidos de prueba**. Crea clips, `SoundCue` y `AudioConfig` en `Assets/_Project/Audio/Placeholder` (fuera de `Generated/`) y los asigna al `GameConfig` del proyecto (o al seleccionado, si hay varios).
 4. Si un cambio agrega prefabs o configs nuevas, hay que volver a correr el menú (regenera `Generated/`; las configs personalizadas conviene duplicarlas fuera de esa carpeta).
 5. Para medir: build Development con *Autoconnect Profiler*; medir en el Editor infla los números.
 

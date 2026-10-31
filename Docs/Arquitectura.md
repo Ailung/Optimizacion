@@ -24,7 +24,9 @@ Assets/_Project/
     Core/Pause/             PauseService (pausa por motivos: menú inicial, pausa, level-up, game over)
     Core/Events/            EventBus tipado con eventos struct (sin basura)
     Core/Pooling/           ObjectPool<T>
-    Game/Config/            ScriptableObjects: jugador, enemigos, waves, armas, pasivas, progresión, VFX
+    Core/Collections/       IndexedMinHeap<T> (heap con borrado en O(log n)) y EnumSize<T>
+    Game/Config/            ScriptableObjects: jugador, enemigos, waves, armas, pasivas, progresión, VFX y audio (Audio/)
+    Game/Audio/             Efectos con voces en pool, música, ambiente y traductores de eventos a sonidos
     Game/Player/            PlayerSystem (WASD + salto, vida) y PlayerStats
     Game/Enemies/           EnemySystem + IEnemyBehaviour (Melee, Ranged, Kamikaze)
     Game/Spatial/           SpatialGrid: consultas por radio en O(vecinos)
@@ -52,6 +54,7 @@ Enemigos, proyectiles, gemas y efectos no tienen scripts: sus GameObjects son so
 - **Rondas:** 20 rondas de `roundDuration` segundos (60 por defecto). Las curvas de `WaveConfig` suben los spawns por segundo, la vida, la velocidad y la proporción de enemigos a distancia y kamikazes. Cada 5 rondas aparece un élite. Superar la última ronda da la victoria, y morir es game over.
 - **Armas:** el jugador arranca con el Tajo (melee automático cada 2,5 s). Al subir de nivel se pausa el juego y se elige 1 de 3 opciones entre armas nuevas, mejoras y pasivas. Cada upgrade llega hasta nivel 5, y se pueden tener como máximo 5 upgrades distintos (el Tajo no cuenta).
 - **Comunicación:** `EnemySystem` no conoce a la UI ni a los pickups. Publica `EnemyKilled` y cada interesado se suscribe. Los enemigos a distancia publican `EnemyProjectileFired`, y `ProjectileSystem` lo escucha.
+- **Audio:** ningún sistema de gameplay conoce al audio. Ver la sección [Audio](#audio).
 - **Para probar rápido:** bajá `roundDuration` en `WaveConfig` (por ejemplo a 10 s) para llegar a las rondas pesadas y perfilar.
 
 ## Game Loop
@@ -81,7 +84,37 @@ public sealed class EnemySystem : IUpdatable
 }
 ```
 
-Luego se lo construye en `GameContext.InstallGameplay(...)`.
+Luego se lo construye en `GameContext.InstallGame(...)`.
+
+## Audio
+
+Es un módulo de clases C# puras. No agrega MonoBehaviours ni Singletons, y se arma en `GameContext.InstallAudio`.
+
+```
+Sistemas de gameplay ──publican eventos struct──► EventBus
+                                                    │
+        ┌───────────────┬───────────────┬───────────┴──────┐
+   PlayerAudio      EnemyAudio      WorldAudio        MusicDirector     (traducen evento → sonido)
+        └───────┬───────┴───────┬───────┘                  │
+           ISoundPlayer    ITrackPlayer (ambiente)    ITrackPlayer (música)
+                │               │                          │
+           SfxService    CrossfadeTrackPlayer      CrossfadeTrackPlayer
+       (voces en pool por canal: VoiceAllocator)
+```
+
+| Pieza | Responsabilidad (SOLID) |
+|---|---|
+| `SoundCue` (ScriptableObject) | Datos de un sonido: clips, canal, volumen, rango de pitch, 2D/3D, importancia, tope de copias e intervalo mínimo. Se lee en cada reproducción, así que los cambios en Play Mode se escuchan al instante. |
+| `AudioConfig` (ScriptableObject) | Volumen general y por canal, voces por canal, atenuación 3D, música y qué `SoundCue` va con cada evento (`PlayerSoundSet`, `EnemySoundSet`, `WorldSoundSet`). |
+| `SfxService` : `ISoundPlayer` | Reproduce efectos. Filtra en O(1) (tope de copias e intervalo del cue) y pide voz al `VoiceAllocator` de su canal. |
+| `VoiceAllocator` | C# puro y testeado. Voz libre en O(1); si no hay, corta la menos importante en O(log n) con un `IndexedMinHeap`; libera las que terminaron sin recorrer todas. |
+| `CrossfadeTrackPlayer` : `ITrackPlayer` | Dos AudioSources con fundido cruzado. Una instancia para la música y otra para el ambiente (misma clase, distinta configuración). |
+| `PlayerAudio`, `EnemyAudio`, `WorldAudio` | Uno por dominio. Se suscriben a eventos y llaman a `ISoundPlayer`. Para sumar un sonido no se toca `SfxService` (abierto/cerrado). |
+| `MusicDirector` | Música por estado: menú, temas de ronda que se intensifican con las waves, victoria y derrota. Baja la música en la pausa. |
+| `AudioVolumes` : `IAudioVolumes` | Volumen efectivo por canal, leído en vivo del config. Es el punto de entrada para un futuro menú de opciones. |
+| `AudioPauseBinding` | Pausa todo el audio con `AudioListener.pause` (salvo música y sonidos marcados `playDuringPause`) y lo despausa en `Dispose`. |
+
+Todas las suscripciones se deshacen en `Dispose` (las registra `GameContext.Track`). Los AudioSources cuelgan de `[Pools]/[Audio]` y se destruyen con el contexto.
 
 ## Setup en Unity
 

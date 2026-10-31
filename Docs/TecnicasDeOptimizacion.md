@@ -62,9 +62,23 @@ Esta es la parte que más depende del asset de la Asset Store. **Primero hay que
 | ✅ | **Mostrar y ocultar con `display`** en lugar de crear y destruir elementos. | `GameUiPresenter.SetVisible` |
 | ✅ | **Actualización no frecuente y solo si cambió** (dirty flag). | `GameUiPresenter.Tick` |
 
+## 5. Audio
+
+| Estado | Técnica | Dónde / cómo |
+|---|---|---|
+| ✅ | **Pooling de voces.** Cada canal crea al inicio un número fijo de AudioSources y las recicla, sin `AddComponent` ni `Instantiate` durante el juego. | `SfxService`, `ChannelSettings.voices` |
+| ✅ | **Límite por sonido.** Cada `SoundCue` tiene tope de copias simultáneas e intervalo mínimo entre reproducciones. Se filtra en O(1), antes de buscar voz. | `SoundCue.maxInstances`, `SoundCue.minInterval` |
+| ✅ | **Robo de voces por importancia en O(log n).** Con el canal lleno se corta la voz menos importante (y entre iguales, la que está por terminar). Si el sonido nuevo es menos importante que todos, se descarta. | `VoiceAllocator` + `Core/Collections/IndexedMinHeap.cs` |
+| ✅ | **Liberación sin recorrer.** Las voces terminadas salen de un heap ordenado por hora de fin: cada frame cuesta O(k log n) para k voces que terminaron, no O(n). | `VoiceAllocator.TryReleaseFinished` |
+| ✅ | **Canales separados.** Jugador, Enemigos y Mundo tienen voces propias: la horda no puede dejar mudo al jugador. | `AudioChannel`, `AudioConfig.channels` |
+| ✅ | **Sin búsquedas al reproducir.** Los cues se registran una vez y se reproducen por un índice (`SoundHandle`). Los sonidos por tipo de arma están en un array indexado por enum. | `SoundHandle`, `EnumSize<T>`, `PlayerAudio` |
+| ✅ | **Voces reales.** Las voces de efectos (26 por defecto) más las 4 de música y ambiente no superan las 32 voces reales que Unity mezcla por defecto (*Project Settings > Audio > Max Real Voices*). | `PlaceholderAudioBuilder` |
+| ✅ | **Importación.** Los efectos cortos se descomprimen al cargar (ADPCM, sin costo de CPU al reproducir) y la música y el ambiente se leen en streaming (Vorbis, poca RAM). Todo se fuerza a mono. | `PlaceholderAudioBuilder.Clip` (aplicarlo también a los sonidos definitivos) |
+| ✅ | **Pausa con `AudioListener.pause`.** Congela todos los efectos en una sola llamada, en lugar de pausar fuente por fuente. | `AudioPauseBinding` |
+
 ---
 
-## 5. Reglas para el equipo al escribir código
+## 6. Reglas para el equipo al escribir código
 
 1. **Nunca usar `Update()`, `FixedUpdate()` ni `LateUpdate()`.** Implementar `IUpdatable` y registrarse en el `IUpdateScheduler`.
 2. **Nada de MonoBehaviours nuevos sin consultarlo**, porque hay un máximo de 3. Hoy hay 1 (`Bootstrap`).
@@ -75,7 +89,7 @@ Esta es la parte que más depende del asset de la Asset Store. **Primero hay que
 7. **Como máximo 10 campos expuestos por script.** La configuración va en ScriptableObjects.
 8. **Todo lo que se suscribe tiene que poder limpiarse** en el `Dispose` del contexto.
 
-## 6. Cómo medir (evidencia para la entrega)
+## 7. Cómo medir (evidencia para la entrega)
 
 Para medir hay que hacer una **build Development** (File > Build Profiles > *Development Build* + *Autoconnect Profiler*) y conectar el Profiler. Medir en el Editor infla los números.
 

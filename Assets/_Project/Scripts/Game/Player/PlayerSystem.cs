@@ -67,7 +67,10 @@ namespace Opti.Game.Player
                 // Pequeña fuerza hacia abajo para que isGrounded no parpadee en rampas.
                 _verticalVelocity = -2f;
                 if (_input.JumpPressed)
+                {
                     _verticalVelocity = Mathf.Sqrt(_config.jumpHeight * -2f * _config.gravity);
+                    _events.Publish(new PlayerJumped { Position = Position });
+                }
             }
 
             _verticalVelocity += _config.gravity * deltaTime;

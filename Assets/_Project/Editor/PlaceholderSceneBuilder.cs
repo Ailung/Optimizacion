@@ -10,7 +10,7 @@ namespace Opti.Editor
 {
     /// <summary>
     /// Menú "Opti > Crear escena de prueba": genera una escena jugable con primitivas, materiales,
-    /// prefabs, partículas y configs por defecto, todo ya conectado al Bootstrap.
+    /// prefabs, partículas, sonidos placeholder y configs por defecto, todo ya conectado al Bootstrap.
     /// Sirve para probar la arquitectura antes de importar los assets definitivos de la Asset Store:
     /// después alcanza con reemplazar los prefabs en las configs.
     /// </summary>
@@ -20,6 +20,7 @@ namespace Opti.Editor
         private const string MaterialsPath = Root + "/Materials";
         private const string PrefabsPath = Root + "/Prefabs";
         private const string ConfigPath = Root + "/Config";
+        private const string AudioPath = Root + "/Audio";
         private const string ScenePath = "Assets/_Project/Scenes/Game.unity";
         private const string UxmlPath = "Assets/_Project/UI/GameUI.uxml";
         private const string ThemePath = "Assets/_Project/UI/OptiRuntimeTheme.tss";
@@ -36,11 +37,11 @@ namespace Opti.Editor
                 return;
 
             AssetDatabase.DeleteAsset(Root);
-            EnsureFolder(Root);
-            EnsureFolder(MaterialsPath);
-            EnsureFolder(PrefabsPath);
-            EnsureFolder(ConfigPath);
-            EnsureFolder("Assets/_Project/Scenes");
+            EditorFolders.Ensure(MaterialsPath);
+            EditorFolders.Ensure(PrefabsPath);
+            EditorFolders.Ensure(ConfigPath);
+            EditorFolders.Ensure(AudioPath);
+            EditorFolders.Ensure("Assets/_Project/Scenes");
 
             // La escena se crea antes que los prefabs para que las primitivas temporales
             // no ensucien la escena que el usuario tenía abierta.
@@ -114,6 +115,7 @@ namespace Opti.Editor
             game.upgrades = catalog;
             game.progression = progression;
             game.vfx = vfx;
+            game.audio = PlaceholderAudioBuilder.Create(AudioPath, ConfigPath);
             game.enemyProjectilePrefab = enemyShotView;
 
             EditorUtility.SetDirty(catalog);
@@ -486,14 +488,6 @@ namespace Opti.Editor
             block.transform.SetPositionAndRotation(position, rotation);
             block.transform.localScale = scale;
             block.GetComponent<Renderer>().sharedMaterial = material;
-        }
-
-        private static void EnsureFolder(string path)
-        {
-            if (AssetDatabase.IsValidFolder(path))
-                return;
-            var slash = path.LastIndexOf('/');
-            AssetDatabase.CreateFolder(path.Substring(0, slash), path.Substring(slash + 1));
         }
     }
 }

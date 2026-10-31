@@ -21,7 +21,7 @@ Bootstrap (MonoBehaviour)          → solo tiene Awake() y OnDestroy()
 ```
 
 - `Bootstrap.cs` tiene **un solo campo** en el Inspector, `SceneReferences`, con las 5 cosas que la escena le tiene que dar: la config, el jugador, la cámara, la UI y el contenedor de barriles.
-- `GameContext.cs` es el único lugar donde se ve **cómo se conecta todo**. Si querés entender quién depende de quién, leé el método `InstallGame`: va en orden, creando jugador, VFX, enemigos, combate, proyectiles, armas, progresión, flujo, rondas y UI.
+- `GameContext.cs` es el único lugar donde se ve **cómo se conecta todo**. Si querés entender quién depende de quién, leé el método `InstallGame`: va en orden, creando jugador, VFX, enemigos, combate, proyectiles, armas, progresión, flujo, rondas, UI y audio (`InstallAudio`).
 - **Inyección de dependencias:** ningún sistema "busca" a otro. Por ejemplo, `RoundSystem` recibe un `IEnemySpawner` en el constructor y no sabe que detrás está `EnemySystem`. Por eso no hay Singletons ni `FindObjectOfType`.
 
 ## 3. El Game Loop: UpdateManager + PlayerLoop
@@ -91,8 +91,9 @@ Se usan pools para enemigos, proyectiles (los del jugador y los enemigos), gemas
 5. **WeaponSystem** descuenta el cooldown de cada arma, y las que están listas disparan.
 6. **PickupSystem** atrae las gemas cercanas y suma la XP.
 7. **VfxService** devuelve al pool las partículas que terminaron. En la misma fase, **PlayerDamageFeedback** tiñe de rojo y hace parpadear al jugador después de un golpe (con `MaterialPropertyBlock`, sin instanciar materiales); fuera de un golpe no hace nada.
-8. **CameraFollowSystem** sigue al jugador (fase Late) y tiembla un instante cuando recibe daño. La UI suma un borde rojo que se desvanece con una transición de USS. Los tres escuchan el evento `PlayerDamaged`.
-9. **GameUiPresenter** actualiza los textos, solo 4 veces por segundo y solo si algo cambió.
+8. **SfxService** libera las voces de audio que terminaron (solo esas, sin recorrer todas), y **CrossfadeTrackPlayer** avanza los fundidos de la música y del ambiente.
+9. **CameraFollowSystem** sigue al jugador (fase Late) y tiembla un instante cuando recibe daño. La UI suma un borde rojo que se desvanece con una transición de USS. Los tres escuchan el evento `PlayerDamaged`.
+10. **GameUiPresenter** actualiza los textos, solo 4 veces por segundo y solo si algo cambió.
 
 ## 8. La grilla espacial (optimización de CPU)
 
@@ -121,21 +122,49 @@ Todos los números del juego están en assets de `Generated/Config`, no en el c�
 - `GameUiPresenter` es una clase C# pura que busca los elementos por nombre y los muestra u oculta según el estado de `GameFlow` (menú → jugando ⇄ pausa → victoria/derrota).
 - No necesita un MonoBehaviour propio ni campos en el Inspector.
 
-## 12. La herramienta de editor
+## 12. Audio
 
-`Editor/PlaceholderSceneBuilder.cs` agrega el menú **Opti > Crear escena de prueba**, que genera todo lo necesario para jugar: mapa con plataformas y rampas, barriles, jugador, luces con sombras, prefabs de enemigos, proyectiles y partículas, todas las configs y la UI, y lo conecta al Bootstrap.
+El audio funciona igual que el resto: **los sistemas de gameplay no saben que existe**. Solo publican eventos (`PlayerDamaged`, `EnemyKilled`, `WeaponFired`, `PickupCollected`, etc.), y cuatro clases los traducen a sonidos:
 
-Cuando tengas el asset de la Asset Store, solo reemplazás los prefabs en las configs.
+| Clase | Qué suena |
+|---|---|
+| `PlayerAudio` | Daño, muerte, salto, subir de nivel, recoger XP o curación y el ataque de cada arma |
+| `EnemyAudio` | Golpes, muertes (con sonido propio para el élite), aparición del élite, explosiones y disparos |
+| `WorldAudio` | Loop de ambiente durante la partida, barriles rotos y aviso de ronda nueva |
+| `MusicDirector` | Música del menú, temas de ronda que se intensifican con las waves, victoria y derrota |
 
-## 13. Cómo agregar algo nuevo (arquitectura escalable)
+**Cómo se configura (sin tocar código):**
+
+- Cada sonido es un asset **`SoundCue`**: clips (se elige uno al azar sin repetir), canal, volumen, rango de pitch, 2D o 3D, importancia, cuántas copias pueden sonar a la vez y el intervalo mínimo entre dos reproducciones.
+- **`AudioConfig`** junta todo: volumen general, volumen y cantidad de voces de cada canal (Jugador, Enemigos, Mundo, Música), atenuación 3D, música y qué `SoundCue` va con cada evento. Un hueco vacío significa que ese evento no suena, sin errores.
+- Los valores se leen al reproducir, así que se pueden ajustar **en Play Mode** y se escuchan al instante.
+
+**Por qué es rápido:**
+
+- **Pooling de voces:** cada canal crea sus AudioSources al inicio y las recicla. No hay `AddComponent` ni `Instantiate` durante el juego.
+- **Filtro antes de buscar voz:** si un sonido ya llegó a su tope de copias o sonó hace muy poco, se descarta en O(1). Con 50 enemigos golpeados en el mismo frame suenan 4 impactos, no 50.
+- **Robo de voces por importancia:** si el canal está lleno, `VoiceAllocator` corta la voz menos importante en O(log n) usando un heap. Un sonido nuevo menos importante que todos los que suenan se descarta. Y como cada canal tiene sus propias voces, la horda nunca deja mudo al jugador.
+- **Sin recorrer todas las voces:** las que terminan se sacan de un heap ordenado por hora de fin, así que cada frame cuesta solo lo que terminó.
+- **Pausa:** `AudioListener.pause` congela todos los efectos de una vez. La música sigue, más baja, en el menú de pausa.
+
+## 13. La herramienta de editor
+
+`Editor/PlaceholderSceneBuilder.cs` agrega el menú **Opti > Crear escena de prueba**, que genera todo lo necesario para jugar: mapa con plataformas y rampas, barriles, jugador, luces con sombras, prefabs de enemigos, proyectiles y partículas, todas las configs y la UI, y lo conecta al Bootstrap. `PlaceholderAudioBuilder` sintetiza sonidos y temas placeholder (WAV en `Generated/Audio`) y arma el `AudioConfig` con sus `SoundCue`.
+
+Para agregar **solo el audio** a la escena que ya tenés, sin regenerar nada, está el menú **Opti > Audio > Agregar sonidos de prueba**. Crea los mismos sonidos en `Assets/_Project/Audio/Placeholder` y los conecta a tu `GameConfig`.
+
+Cuando tengas el asset de la Asset Store, solo reemplazás los prefabs en las configs. Con los sonidos pasa lo mismo: cambiás los clips de los `SoundCue` y de la música.
+
+## 14. Cómo agregar algo nuevo (arquitectura escalable)
 
 - **Un enemigo nuevo:** creás una clase que implemente `IEnemyBehaviour`, la registrás en el diccionario de `EnemySystem` y le hacés su `EnemyConfig`.
 - **Un arma nueva:** creás una clase que herede de `WeaponBase`, le agregás un `case` en `WeaponSystem.Create` y le hacés su `WeaponConfig`.
 - **Un sistema nuevo:** creás una clase que implemente `IUpdatable` y se registre en el constructor, y la construís en `GameContext.InstallGame`.
+- **Un sonido nuevo:** si el evento ya existe, creás un `SoundCue` y lo asignás en `AudioConfig`. Si es un evento nuevo, el sistema publica un `struct` y el `*Audio` de su dominio lo escucha.
 
-En ninguno de los tres casos hay que tocar el resto del código.
+En ninguno de estos casos hay que tocar el resto del código.
 
-## 14. Chuleta de restricciones para la defensa
+## 15. Chuleta de restricciones para la defensa
 
 | Restricción | Dónde se ve |
 |---|---|
@@ -145,6 +174,6 @@ En ninguno de los tres casos hay que tocar el resto del código.
 | Un solo Singleton | Hay cero. Se usa inyección por constructor en `GameContext`. |
 | Sin referencias directas innecesarias | Interfaces (`IEnemyRegistry`, `IPlayerTarget`, etc.) y `EventBus` |
 | ≤ 10 campos expuestos | `Bootstrap` tiene 1 campo y las configs tienen 10 o menos. |
-| Object Pooling | `Core/Pooling/ObjectPool.cs`, usado por enemigos, proyectiles, pickups y VFX |
+| Object Pooling | `Core/Pooling/ObjectPool.cs`, usado por enemigos, proyectiles, pickups y VFX. El audio recicla un número fijo de voces por canal (`SfxService` + `VoiceAllocator`). |
 | Sin memory leaks | Pools con tope, `Dispose()` que desengancha el PlayerLoop y limpia los eventos |
 | Pausa real | `PauseService`: frena los sistemas pausables y pone `timeScale` en 0. |

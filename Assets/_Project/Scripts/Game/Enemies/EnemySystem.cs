@@ -96,6 +96,8 @@ namespace Opti.Game.Enemies
 
             _active.Add(enemy);
             _alive++;
+            if (elite)
+                _events.Publish(new EliteSpawned { Position = enemy.Position });
             return true;
         }
 
@@ -208,6 +210,7 @@ namespace Opti.Game.Enemies
 
             enemy.Health -= amount;
             _vfx.Play(VfxKind.Hit, enemy.Position + Vector3.up);
+            _events.Publish(new EnemyDamaged { Kind = enemy.Config.kind, Position = enemy.Position });
             if (enemy.Health <= 0f)
                 Kill(enemy, true);
         }
@@ -230,6 +233,7 @@ namespace Opti.Game.Enemies
                 _player.ApplyDamage(enemy.Config.damage);
 
             _vfx.Play(VfxKind.Explosion, enemy.Position + Vector3.up * 0.5f);
+            _events.Publish(new EnemyExploded { Position = enemy.Position });
             Kill(enemy, false);
         }
 

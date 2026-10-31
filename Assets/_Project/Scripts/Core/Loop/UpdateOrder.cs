@@ -14,6 +14,7 @@ namespace Opti.Core.Loop
         public const int Combat = 500;
         public const int Pickups = 600;
         public const int Vfx = 700;
+        public const int Audio = 750;
         public const int Camera = 800;
         public const int Ui = 900;
     }
