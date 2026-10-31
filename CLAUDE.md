@@ -1,0 +1,122 @@
+# CLAUDE.md
+
+Guía para Claude (y cualquier agente) que trabaje en este repo. El usuario escribe en español: respondé, comentá el código y documentá en español.
+
+## Qué es
+
+**Opti Survivors**: juego 3D tipo *Vampire Survivors* en Unity `6000.3.13f1` (URP) para el **Trabajo Final de Optimización de Videojuegos**. La nota depende sobre todo de la **arquitectura** y de las **métricas de rendimiento**, no del contenido del juego.
+
+- WASD + salto (espacio), Esc pausa. Ataque melee automático (Tajo) cada 2,5 s.
+- 20 rondas de 1 minuto (`WaveConfig.roundDuration`), élite cada 5 rondas. Morir = game over, pasar la última = victoria.
+- Enemigos: melee, a distancia (proyectil) y kamikaze. Sueltan XP; al subir de nivel se pausa y se elige 1 de 3 upgrades (cada uno hasta nivel 5, máximo 5 upgrades distintos; el Tajo no cuenta).
+- Destructibles (barriles) que sueltan curación.
+
+## Restricciones duras de la consigna
+
+Romper cualquiera de estas baja la nota o desaprueba. Antes de proponer un cambio, verificá que no viole ninguna.
+
+| Regla | Cómo se cumple hoy |
+|---|---|
+| **Máx. 3 MonoBehaviours propios** (4 → nota máx 9, 5 → máx 8, >5 no se acepta) | Hay **uno solo**: `Bootstrap`. No agregues otro sin consultarlo con Alan. |
+| **Custom Update Manager; prohibido `Update`/`FixedUpdate`/`LateUpdate`** (solo `Awake`) | `UpdateManager` enganchado al PlayerLoop por `PlayerLoopDriver`. Todo sistema implementa `IUpdatable` y se registra en `IUpdateScheduler`. |
+| **Un único Singleton (el Bootstrap) / Service Locator** | Cero singletons: inyección por constructor desde el composition root `GameContext`. |
+| **Sin `FindObjectOfType`, `GameObject.Find`, ni referencias directas innecesarias** | Dependencias por constructor; comunicación por interfaces (`IEnemyRegistry`, `IPlayerTarget`, …) y `EventBus`. `GetComponent` solo al inicializar, nunca en `Tick`. |
+| **≤ 10 campos expuestos por script** | El resto va en ScriptableObjects (`Game/Config`). Para agrupar settings sin sumar campos, usar una clase `[Serializable]` anidada (ej. `EliteSettings`). |
+| **Pooling** de enemigos, proyectiles y VFX | `ObjectPool<T>` con prewarm y tope. Nada de `Instantiate`/`Destroy` en gameplay. |
+| **≤ 500 draw calls** en gameplay con waves avanzadas | GPU Instancing, sin sombras en objetos chicos, UI Toolkit. Ver `Docs/TecnicasDeOptimizacion.md`. |
+| **60 FPS en build Standalone** | Sistemas en lote, grilla espacial, trabajo repartido entre frames. |
+| **≤ 10 warnings propios** | Compilar con cero warnings. |
+| **Luces y sombras obligatorias** | Luz direccional con sombras en la escena generada. |
+| **Desaprobación automática:** StackOverflow, memory leak, errores de runtime persistentes | `GameContext.Dispose` desengancha el PlayerLoop, limpia suscripciones y destruye pools. |
+
+Entregables de profiling (los hace Alan en local): capturas del CPU Profiler (GC Alloc + draw calls) con waves activas, 2+ snapshots del Memory Profiler y comparación pooling vs Instantiate/Destroy.
+
+## Arquitectura
+
+Los GameObjects son **solo vistas**; la lógica vive en **sistemas C# puros** que recorren listas de datos.
+
+```
+Bootstrap (MonoBehaviour: solo Awake/OnDestroy, 1 campo SceneReferences)
+  └── GameContext (composition root)
+        ├── crea servicios y sistemas con new, inyecta por constructor (ver InstallGame)
+        ├── PlayerLoopDriver.Install() → UpdateManager.Tick(fase, dt)
+        └── Dispose() al destruir la escena
+```
+
+- **Loop:** cada sistema se registra en su constructor, p. ej. `scheduler.Register(this, UpdateRegistration.EveryFrame(UpdateOrder.Enemies));`. Una registración define fase (Update/Fixed/Late), orden (`UpdateOrder`: Input → Player → Waves → Enemies → Projectiles → Combat → Pickups → VFX → Camera → UI), intervalo (`Every(0.25f, …)` para lo no frecuente) y si es pausable.
+- **Pausa:** `PauseService` con motivos acumulables (menú, Esc, level-up, game over); pone `Time.timeScale = 0`. La UI no es pausable.
+- **Eventos:** `EventBus` tipado con eventos `struct` (sin GC), definidos en `Game/Events/GameEvents.cs`.
+- **Colisiones:** por distancia sobre `SpatialGrid` (celdas de 2 m). Enemigos, balas y gemas no tienen Collider ni Rigidbody.
+- **Config:** todos los números del juego están en ScriptableObjects (`Generated/Config`), no en código.
+- **UI:** UI Toolkit (`UI/GameUI.uxml` + `.uss`), manejada por `GameUiPresenter` (C# puro, refresca 4 veces por segundo con dirty flag).
+
+### Carpetas
+
+```
+Assets/_Project/
+  Scripts/                (asmdef Opti.Runtime, namespace Opti.*)
+    Bootstrap/            Bootstrap, SceneReferences, GameContext
+    Core/Loop/            UpdateManager, PlayerLoopDriver, UpdateOrder/Phase/Registration
+    Core/Pause/           PauseService
+    Core/Events/          EventBus
+    Core/Pooling/         ObjectPool<T>, GameObjectPoolFactory
+    Game/Config/          ScriptableObjects y enums (EnemyKind, WeaponKind, …)
+    Game/Player/          PlayerSystem, PlayerStats
+    Game/Enemies/         EnemySystem + IEnemyBehaviour (Melee, Ranged, Kamikaze)
+    Game/Spatial/         SpatialGrid
+    Game/Combat/          CombatService, DestructibleSystem
+    Game/Projectiles/     ProjectileSystem
+    Game/Weapons/         WeaponSystem, WeaponBase, Tajo/Cuchillos/Orbes/Rayo, AutoAim
+    Game/Progression/     ExperienceSystem, PickupSystem, UpgradeSystem
+    Game/Waves/           RoundSystem
+    Game/Flow/            GameFlow (menú → jugando ⇄ pausa → victoria/derrota)
+    Game/UI/              GameUiPresenter
+    Game/View/            CameraFollowSystem y feedback visual
+    Game/Vfx/             VfxService
+  UI/                     GameUI.uxml, GameUI.uss
+  Editor/                 (asmdef Opti.Editor) PlaceholderSceneBuilder
+  Tests/EditMode/         (asmdef Opti.Tests.EditMode) tests NUnit del core
+  Generated/              salida del menú de escena de prueba (se regenera)
+Docs/                     GuiaDelCodigo.md, Arquitectura.md, TecnicasDeOptimizacion.md
+```
+
+### Cómo extender
+
+- **Sistema nuevo:** clase que implementa `IUpdatable`, se registra en su constructor y se construye en `GameContext.InstallGame`.
+- **Enemigo nuevo:** implementar `IEnemyBehaviour`, registrarlo en el diccionario de `EnemySystem` y crear su `EnemyConfig`.
+- **Arma nueva:** heredar de `WeaponBase`, agregar el `case` en `WeaponSystem.Create` y crear su `WeaponConfig`.
+- Si agregás un asset o setting que la escena necesita, generalo también desde `PlaceholderSceneBuilder` para que el menú lo cree.
+
+## Reglas al escribir código
+
+1. Nunca `Update()`, `FixedUpdate()` ni `LateUpdate()`; nunca un MonoBehaviour nuevo sin consultar.
+2. Nada de `Instantiate`/`Destroy` en gameplay: usar `ObjectPool<T>` (el pool devuelve `null` si está lleno; manejarlo).
+3. Cero alocaciones en `Tick()`: nada de `new` de clases/listas/arrays, strings, LINQ, lambdas ni closures. Reservar en el constructor y reutilizar (`Clear()`, swap-remove).
+4. Comparar distancias con `sqrMagnitude`.
+5. Tintes y cambios visuales por instancia con `MaterialPropertyBlock`, nunca `renderer.material` (rompe batching y crea materiales).
+6. Todo lo que se suscribe o engancha tiene que limpiarse en `Dispose`.
+7. Respetar el estilo existente: `sealed class`, campos `_camelCase`, comentarios XML `<summary>` en español, un tipo por archivo.
+8. Al tocar arquitectura o técnicas, actualizar `Docs/` (y la tabla de restricciones si cambia el conteo de MonoBehaviours o campos).
+
+## Verificar sin Unity
+
+**Unity no corre en el contenedor de la nube.** Alan compila, juega y perfila en su máquina. Antes de entregar un cambio, validá lo que se pueda:
+
+1. **Compilación:** instalar mono (`apt-get install -y mono-mcs`) y compilar `Assets/_Project/Scripts/**/*.cs` con `mcs -target:library -warn:4` contra **stubs mínimos** de `UnityEngine` / `UnityEngine.UIElements` / `UnityEngine.InputSystem` / `UnityEngine.LowLevel` escritos en un directorio temporal (fuera del repo; no se commitean). Solo hace falta declarar los tipos y miembros que el código usa. Objetivo: **0 errores y 0 warnings**.
+2. **Tests:** los tests de `Tests/EditMode` (UpdateManager, EventBus, ObjectPool) son NUnit y no dependen de la escena; se pueden compilar con los stubs + NUnit (paquete NuGet) y correr con un runner de consola. En Unity: Window > General > Test Runner > EditMode.
+3. El editor (`Editor/PlaceholderSceneBuilder.cs`) usa `UnityEditor`; revisalo con cuidado porque los stubs suelen no cubrirlo.
+4. En el PR, decí explícitamente qué se validó (compilación con stubs, tests) y qué **no** (comportamiento en el Editor, Profiler).
+
+## Probar en Unity (lo hace Alan)
+
+1. Abrir con Unity `6000.3.13f1`.
+2. Menú **Opti > Crear escena de prueba**: genera `Assets/_Project/Scenes/Game.unity` (y la agrega al Build), con mapa con alturas, barriles, jugador, luces con sombras, prefabs, partículas, materiales y todas las configs en `Assets/_Project/Generated`, y conecta todo al `Bootstrap`.
+3. Play en `Game.unity`. Para llegar rápido a rondas pesadas, bajar `roundDuration` en `WaveConfig`.
+4. Si un cambio agrega prefabs o configs nuevas, hay que volver a correr el menú (regenera `Generated/`; las configs personalizadas conviene duplicarlas fuera de esa carpeta).
+5. Para medir: build Development con *Autoconnect Profiler*; medir en el Editor infla los números.
+
+## Flujo de trabajo
+
+- Ramas `claude/...` y PR a `main`; Alan revisa y mergea.
+- Commits y PR en estilo descriptivo; el PR explica antes/después, cómo, y qué se validó.
+- Cuando llegue el asset de la Asset Store, se reemplazan los prefabs en las configs; el resto del código no debería cambiar.
