@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 42110367475eead4f86137692c5f4a6b, type: 3}
+  m_Name: UpgradeCatalog
+  m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.UpgradeCatalog
+  startingWeapon: {fileID: 11400000, guid: 217ab85d8648af54f9d10bc7618af76a, type: 2}
+  weapons:
+  - {fileID: 11400000, guid: 217ab85d8648af54f9d10bc7618af76a, type: 2}
+  - {fileID: 11400000, guid: e5b196a43e83f0d4d9a05346fc651609, type: 2}
+  - {fileID: 11400000, guid: 09cdc1023ba4c1840ab48f32a98d7b81, type: 2}
+  - {fileID: 11400000, guid: 6e4ac704deed22d45861bab86e52c954, type: 2}
+  passives:
+  - {fileID: 11400000, guid: cead26a94e88cda4e92ed67b6bd3efdd, type: 2}
+  - {fileID: 11400000, guid: 949c585d89c55e743bbf02496a6b21e5, type: 2}
+  - {fileID: 11400000, guid: e414baf185a274b44b144df0dbde7ac7, type: 2}
+  - {fileID: 11400000, guid: 7ef0957cad0e52a4cba42130d3126755, type: 2}
+  - {fileID: 11400000, guid: 3772186dfd1363c4a8ce261f842b3a8d, type: 2}
+  maxUpgrades: 5
+  maxLevel: 5
+  optionsPerLevelUp: 3

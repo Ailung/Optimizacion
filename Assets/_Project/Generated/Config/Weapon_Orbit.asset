@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 30881126b20c70d4d94d68902331a2be, type: 3}
+  m_Name: Weapon_Orbit
+  m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.WeaponConfig
+  kind: 2
+  displayName: Orbes
+  description: Orbes que giran a tu alrededor.
+  projectilePrefab: {fileID: 2868780208902358373, guid: 66a4cf43234f5e84c9edf1136a25948d, type: 3}
+  damage: 6
+  cooldown: 0.5
+  range: 2.6
+  speed: 180
+  count: 2
+  damagePerLevel: 0.25

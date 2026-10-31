@@ -77,7 +77,8 @@ namespace Opti.Bootstrap
             events.Subscribe<LevelUpReached>(_ => vfx.Play(VfxKind.LevelUp, player.Position));
 
             // Presentación
-            new CameraFollowSystem(scene.camera.transform, player, scheduler);
+            new CameraFollowSystem(scene.camera.transform, player, config.player.damageFeedback, events, scheduler);
+            new PlayerDamageFeedback(scene.player.transform, config.player, vfx, events, scheduler);
             new GameUiPresenter(scene.ui, flow, upgrades, rounds, events, scheduler);
 
             player.PublishHealth();

@@ -72,7 +72,9 @@ namespace Opti.Editor
             var ranged = Enemy("Enemy_Ranged", EnemyKind.Ranged, rangedView, 8f, 2.5f, 6f, 10f, 2.5f, 2, 9f, 0.5f);
             var kamikaze = Enemy("Enemy_Kamikaze", EnemyKind.Kamikaze, kamikazeView, 5f, 6.5f, 20f, 0.8f, 0f, 2, 2.5f, 0.4f);
 
-            var slash = Weapon("Weapon_Melee", WeaponKind.Melee, "Tajo", "Golpe automático en semicírculo delante tuyo.", null, 12f, 2.5f, 2.8f, 0f, 1);
+            var bladeView = CreateBladePrefab("Projectile_Slash", new Color(0.85f, 0.95f, 1f));
+
+            var slash = Weapon("Weapon_Melee", WeaponKind.Melee, "Tajo", "Golpe automático en semicírculo hacia el enemigo más cercano.", bladeView, 12f, 2.5f, 2.8f, 0f, 1);
             var knife = Weapon("Weapon_Knife", WeaponKind.Knife, "Cuchillos", "Lanza cuchillos al enemigo más cercano.", knifeView, 8f, 1.2f, 0f, 18f, 1);
             var orbit = Weapon("Weapon_Orbit", WeaponKind.Orbit, "Orbes", "Orbes que giran a tu alrededor.", orbView, 6f, 0.5f, 2.6f, 180f, 2);
             var lightning = Weapon("Weapon_Lightning", WeaponKind.Lightning, "Rayo", "Rayos sobre enemigos cercanos.", null, 20f, 3f, 14f, 0f, 2);
@@ -197,6 +199,39 @@ namespace Opti.Editor
             return SavePrefab(root, name);
         }
 
+        /// <summary>
+        /// Hoja del tajo: el pivote está en el jugador y la hoja apunta a +Z con largo 1
+        /// (MeleeWeapon la escala en Z según el rango). La punta lleva un TrailRenderer.
+        /// </summary>
+        private static GameObject CreateBladePrefab(string name, Color color)
+        {
+            const float bladeHeight = 1f;
+            const float bladeStart = 0.25f;
+
+            var root = new GameObject(name);
+            var blade = CreatePrimitive(PrimitiveType.Cube, root.transform, GetMaterial(name, color, true),
+                new Vector3(0.12f, 0.06f, 1f - bladeStart), new Vector3(0f, bladeHeight, (1f + bladeStart) * 0.5f));
+            blade.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+            var tip = new GameObject("Tip");
+            tip.transform.SetParent(root.transform, false);
+            tip.transform.localPosition = new Vector3(0f, bladeHeight, 1f);
+
+            var trail = tip.AddComponent<TrailRenderer>();
+            trail.time = 0.15f;
+            trail.startWidth = 0.45f;
+            trail.endWidth = 0f;
+            trail.minVertexDistance = 0.05f;
+            trail.startColor = color;
+            trail.endColor = new Color(color.r, color.g, color.b, 0f);
+            trail.sharedMaterial = TrailMaterial(name + "_Trail", color);
+            trail.shadowCastingMode = ShadowCastingMode.Off;
+            trail.receiveShadows = false;
+            trail.emitting = false;
+
+            return SavePrefab(root, name);
+        }
+
         private static GameObject CreateBurst(string name, Color color, int count, float speed, float lifetime, float size,
             ParticleSystemShapeType shapeType, bool withLight)
         {
@@ -287,6 +322,22 @@ namespace Opti.Editor
         {
             var material = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
             material.SetColor("_BaseColor", color);
+            AssetDatabase.CreateAsset(material, $"{MaterialsPath}/{name}.mat");
+            return material;
+        }
+
+        private static Material TrailMaterial(string name, Color color)
+        {
+            // Partículas Unlit en modo transparente para que el trail se desvanezca con el alpha del color.
+            var material = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit"));
+            material.SetColor("_BaseColor", color);
+            material.SetFloat("_Surface", 1f);
+            material.SetFloat("_Blend", 0f);
+            material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_ZWrite", 0f);
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.renderQueue = (int)RenderQueue.Transparent;
             AssetDatabase.CreateAsset(material, $"{MaterialsPath}/{name}.mat");
             return material;
         }
