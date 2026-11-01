@@ -80,7 +80,7 @@ Assets/_Project/
   Editor/                 (asmdef Opti.Editor) PlaceholderSceneBuilder
   Tests/EditMode/         (asmdef Opti.Tests.EditMode) tests NUnit del core
   Generated/              salida del menú de escena de prueba (se regenera)
-Docs/                     GuiaDelCodigo.md, Arquitectura.md, TecnicasDeOptimizacion.md
+Docs/                     GuiaDelCodigo.md, Arquitectura.md, TecnicasDeOptimizacion.md, SubirAssets.md
 ```
 
 ### Cómo extender
@@ -124,4 +124,4 @@ Docs/                     GuiaDelCodigo.md, Arquitectura.md, TecnicasDeOptimizac
 
 - Ramas `claude/...` y PR a `main`; Alan revisa y mergea.
 - Commits y PR en estilo descriptivo; el PR explica antes/después, cómo, y qué se validó.
-- Cuando llegue el asset de la Asset Store, se reemplazan los prefabs en las configs; el resto del código no debería cambiar.
+- Cuando llegue el asset de la Asset Store, se reemplazan los prefabs en las configs; el resto del código no debería cambiar. Paso a paso en `Docs/SubirAssets.md`.
