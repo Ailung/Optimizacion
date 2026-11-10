@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Sfx_Enemy_Shot
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.SoundCue
   clips:
-  - {fileID: 8300000, guid: a734feb20e4797346a70ef8867546c82, type: 3}
+  - {fileID: 8300000, guid: 5682cb2687df76b4686e6b8327cb8102, type: 3}
   channel: 1
   volume: 0.5
   pitchRange: {x: 0.95, y: 1.05}

@@ -1,6 +1,6 @@
 # Cómo subir e integrar assets propios
 
-Guía paso a paso para sumar modelos, texturas, materiales o efectos propios (o de la Asset Store) a **Opti Survivors**. Está pensada para alguien que todavía no conoce el proyecto.
+Guía paso a paso para sumar modelos, texturas, materiales o efectos propios (o de la Asset Store) a **Opti Survivors**. Está pensada para alguien que todavía no conoce el proyecto. Para cambiar sonidos y música, ver [Sonidos y música](#sonidos-y-música) al final.
 
 ## Antes de empezar: tres ideas del proyecto
 
@@ -145,6 +145,98 @@ Si se pasa de 500 draw calls, lo primero a revisar: materiales que no se compart
 
 ---
 
+## Sonidos y música
+
+Igual que con el arte, para cambiar un sonido no se toca código: se cambia el audio dentro de un asset de configuración.
+
+### Dónde está todo
+
+| Qué | Carpeta |
+|---|---|
+| Los audios propios | `Assets/_Project/Audio/` |
+| Los sonidos del juego (`Sfx_...`) y el `AudioConfig` | `Assets/_Project/Audio/Placeholder/Config/` |
+| Los audios de prueba sintetizados | `Assets/_Project/Audio/Placeholder/Clips/` |
+
+Si esa carpeta no existe, se crea con el menú **Opti > Audio > Agregar sonidos de prueba** (no toca la escena). La carpeta está fuera de `Generated/`, así que el menú *Crear escena de prueba* no la borra.
+
+> Si en el [Paso 2](#paso-2-copiar-las-configs-a-una-carpeta-propia) hiciste tu copia de `GameConfig`, revisá que su campo **Audio** apunte a `Audio/Placeholder/Config/AudioConfig`. Si está vacío, el juego corre en silencio.
+
+### 1. Importar el audio
+
+Arrastrá el archivo (`.wav`, `.mp3` u `.ogg`) desde el explorador a `Assets/_Project/Audio/`.
+
+### 2. Ajustar la importación
+
+Seleccioná el audio en *Project* y en el *Inspector* configurá lo siguiente. Después tocá **Apply** (abajo a la derecha).
+
+| Opción | Efecto corto (golpe, salto, disparo…) | Música o ambiente |
+|---|---|---|
+| **Force To Mono** | ✅ | ✅ |
+| **Load Type** | `Decompress On Load` | `Streaming` |
+| **Preload Audio Data** | ✅ (evita un tirón la primera vez que suena) | ❌ |
+| **Compression Format** | `ADPCM` | `Vorbis` |
+
+Los efectos quedan listos en memoria y no gastan CPU al reproducirse. La música se va leyendo de a partes y casi no ocupa memoria.
+
+### 3. Elegir qué sonido reemplazar
+
+En `Audio/Placeholder/Config/`:
+
+| Archivo | Cuándo suena |
+|---|---|
+| `Sfx_Player_Hurt` / `Sfx_Player_Death` | El jugador recibe daño / muere |
+| `Sfx_Player_Jump` / `Sfx_Player_LevelUp` | Salta / sube de nivel |
+| `Sfx_Pickup_Experience` / `Sfx_Pickup_Heal` | Junta una gema de XP / una curación |
+| `Sfx_Weapon_Melee` / `Sfx_Weapon_Knife` / `Sfx_Weapon_Lightning` | Ataque del Tajo / de los cuchillos / del rayo (los orbes no tienen sonido, a propósito) |
+| `Sfx_Enemy_Hit` | Le pegás a un enemigo |
+| `Sfx_Enemy_Death` / `Sfx_Enemy_EliteDeath` | Muere un enemigo común / un élite |
+| `Sfx_Enemy_EliteSpawn` / `Sfx_Enemy_Explosion` / `Sfx_Enemy_Shot` | Aparece un élite / explota un kamikaze / dispara un enemigo a distancia |
+| `Sfx_World_Break` / `Sfx_World_RoundStart` | Se rompe un barril / arranca una ronda |
+
+### 4. Poner el audio en el sonido
+
+1. Hacé clic en el `Sfx_` elegido. En el *Inspector* aparece la lista **Clips** con los audios de prueba (`Element 0`, `Element 1`…).
+2. Según lo que quieras:
+   - **Que suene solo el tuyo:** arrastrá tu audio encima de `Element 0` y borrá el resto (seleccionás cada uno y tocás **−** debajo de la lista).
+   - **Que alterne con otros:** arrastrá tu audio sobre el título **Clips** y se agrega al final. En cada reproducción se elige uno al azar, sin repetir el anterior.
+
+**Música y ambiente** no van en un `Sfx_`, sino directo en el `AudioConfig` de la misma carpeta:
+
+| Campo | Qué es |
+|---|---|
+| **Music → Menu** | Música del menú inicial |
+| **Music → Rounds** | Temas de las rondas, del más tranquilo al más intenso (se reparten entre las 20 rondas) |
+| **Music → Victory / Defeat** | Al ganar / al perder (suenan una vez) |
+| **World → Ambience** | Sonido de fondo en loop durante la partida |
+
+### 5. Probar y ajustar
+
+1. Play en `Game.unity` y provocá el evento (por ejemplo, pegale a un enemigo).
+2. Si suena muy fuerte o muy bajo, cambiá **Volume** en el `Sfx_`. Se puede hacer con el juego corriendo y se escucha al instante.
+3. Para subir o bajar un grupo entero (todos los enemigos, toda la música), usá el volumen del canal en `AudioConfig → Channels`.
+
+Otros campos útiles del `Sfx_`:
+
+- **Pitch Range**: una variación chica (0.95 a 1.05) evita que un sonido repetido suene robótico.
+- **Spatial Blend**: 0 se escucha igual en todos lados; 1 baja con la distancia.
+- **Max Instances** y **Min Interval**: cuántas copias suenan a la vez y cada cuánto puede repetirse. Evitan que 50 golpes en el mismo frame suenen todos encimados.
+- **Importance**: si no quedan voces libres, un sonido más importante corta a uno menos importante.
+
+**Si no suena**, revisá en este orden:
+
+1. Que el audio esté en **Clips** del `Sfx_` correcto.
+2. Que el **Volume** del `Sfx_` y el del canal en `AudioConfig → Channels` no estén en 0.
+3. Que el campo **Audio** de tu `GameConfig` no esté vacío.
+4. Que la *Console* no muestre errores.
+
+### Cuidados
+
+- **No vuelvas a correr** *Opti > Audio > Agregar sonidos de prueba* una vez que cambiaste sonidos: regenera la carpeta `Placeholder` y se pierden los cambios. Antes avisa con un cartel: tocá **Cancelar**.
+- Subí siempre el `.meta` de cada audio (ver [Paso 8](#paso-8-subirlo-a-git)).
+- Anotá de dónde sacaste cada audio (Asset Store, Pixabay, Freesound…) y revisá su licencia para la entrega.
+
+---
+
 ## Checklist rápido
 
 - [ ] El asset está en `Assets/_Project/Content/`, no en `Generated/`.
@@ -155,5 +247,6 @@ Si se pasa de 500 draw calls, lo primero a revisar: materiales que no se compart
 - [ ] Mira hacia +Z, escala raíz 1, pivote en los pies (enemigos) o en el centro (proyectiles/pickups).
 - [ ] VFX: `ParticleSystem` en la raíz, sin `Play On Awake` ni `Looping`.
 - [ ] `radius` de la config ajustado al tamaño nuevo.
+- [ ] Sonidos: efectos con `Decompress On Load` + `ADPCM`, música con `Streaming` + `Vorbis`; asignados en los `Sfx_` o en el `AudioConfig`, y el `GameConfig` con el campo **Audio** asignado.
 - [ ] Probado en Play: sin errores ni warnings, y menos de 500 draw calls con muchas oleadas.
 - [ ] Commit con los `.meta`; archivos grandes por Git LFS; PR a `main`.

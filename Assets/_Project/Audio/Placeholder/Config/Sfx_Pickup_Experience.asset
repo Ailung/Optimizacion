@@ -13,7 +13,9 @@ MonoBehaviour:
   m_Name: Sfx_Pickup_Experience
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.SoundCue
   clips:
-  - {fileID: 8300000, guid: 0b135bf8c0127c440abf3b5b6af9422d, type: 3}
+  - {fileID: 8300000, guid: 716fa56888a01454a9133cfc30ec3479, type: 3}
+  - {fileID: 8300000, guid: 415949b717530ce4c976169354a26f9f, type: 3}
+  - {fileID: 8300000, guid: fdabbfe01c7c464428754936974cf285, type: 3}
   channel: 0
   volume: 0.5
   pitchRange: {x: 0.95, y: 1.2}
