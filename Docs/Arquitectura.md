@@ -52,6 +52,7 @@ Enemigos, proyectiles, gemas y efectos no tienen scripts: sus GameObjects son so
 ## Diseño del gameplay
 
 - **Rondas:** 20 rondas de `roundDuration` segundos (60 por defecto). Las curvas de `WaveConfig` suben los spawns por segundo, la vida, la velocidad y la proporción de enemigos a distancia y kamikazes. Cada 5 rondas aparece un élite. Superar la última ronda da la victoria, y morir es game over.
+- **Enemigos lejanos:** si un enemigo queda a más de `recycle.distance` del jugador (28 m por defecto, siempre por encima de `spawnDistance.y`), `EnemySystem` lo reubica en el anillo de spawn, preferentemente en un arco hacia donde mira el jugador (`recycle.aheadArcDegrees`). Es la misma instancia: no vuelve al pool ni se crea otra, y conserva su vida. Así no se forma una "pelota" de enemigos que te persigue fuera de cámara. Se configura en `WaveConfig > recycle`.
 - **Armas:** el jugador arranca con el Tajo (melee automático cada 2,5 s). Al subir de nivel se pausa el juego y se elige 1 de 3 opciones entre armas nuevas, mejoras y pasivas. Cada upgrade llega hasta nivel 5, y se pueden tener como máximo 5 upgrades distintos (el Tajo no cuenta).
 - **Comunicación:** `EnemySystem` no conoce a la UI ni a los pickups. Publica `EnemyKilled` y cada interesado se suscribe. Los enemigos a distancia publican `EnemyProjectileFired`, y `ProjectileSystem` lo escucha.
 - **Audio:** ningún sistema de gameplay conoce al audio. Ver la sección [Audio](#audio).
