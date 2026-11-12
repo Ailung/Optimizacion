@@ -13,7 +13,8 @@ namespace Opti.Game.Enemies
 {
     /// <summary>
     /// Toda la lógica de enemigos en un solo sistema: movimiento, separación, altura del terreno,
-    /// ataques (delegados a IEnemyBehaviour), daño y muerte. Los enemigos no tienen MonoBehaviours.
+    /// ataques (delegados a IEnemyBehaviour), daño, muerte y reubicación de los que quedan lejos.
+    /// Los enemigos no tienen MonoBehaviours.
     /// </summary>
     public sealed class EnemySystem : IUpdatable, IEnemySpawner, IEnemyRegistry, IEnemyActions
     {
@@ -21,6 +22,8 @@ namespace Opti.Game.Enemies
         private const float SeparationStrength = 4f;
         private const int GroundUpdateStride = 4;
         private const float GroundProbeHeight = 6f;
+        /// <summary>Margen mínimo entre el borde exterior del anillo de spawn y la distancia de reubicación.</summary>
+        private const float RecycleMargin = 2f;
 
         private readonly IPlayerTarget _player;
         private readonly IVfxService _vfx;
@@ -108,12 +111,22 @@ namespace Opti.Game.Enemies
 
             var playerPosition = _player.Position;
             var halfExtents = _waves.arenaHalfExtents;
+            var recycle = _waves.recycle;
+            var recycleStride = Mathf.Max(1, recycle.checkStride);
+            var recycleDistance = Mathf.Max(recycle.distance, _waves.spawnDistance.y + RecycleMargin);
+            var recycleDistanceSqr = recycleDistance * recycleDistance;
+            var canRecycle = recycle.enabled && _player.IsAlive;
 
             for (var i = 0; i < _active.Count; i++)
             {
                 var enemy = _active[i];
                 if (!enemy.Alive)
                     continue;
+
+                // El chequeo se reparte entre frames igual que el raycast al piso.
+                if (canRecycle && (i + _frame) % recycleStride == 0
+                    && PlanarDistanceSqr(enemy.Position, playerPosition) > recycleDistanceSqr)
+                    Recycle(enemy, playerPosition);
 
                 var velocity = _player.IsAlive
                     ? _behaviours[enemy.Config.kind].Tick(enemy, _player, this, deltaTime)
@@ -235,6 +248,20 @@ namespace Opti.Game.Enemies
             _vfx.Play(VfxKind.Explosion, enemy.Position + Vector3.up * 0.5f);
             _events.Publish(new EnemyExploded { Position = enemy.Position });
             Kill(enemy, false);
+        }
+
+        /// <summary>
+        /// Reubica un enemigo que quedó demasiado lejos en el anillo de spawn, preferentemente hacia
+        /// donde mira el jugador. Es la misma instancia (sin pasar por el pool, sin Instantiate/Destroy)
+        /// y conserva vida, élite y experiencia: solo cambia de lugar.
+        /// </summary>
+        private void Recycle(EnemyEntity enemy, Vector3 playerPosition)
+        {
+            var position = SpawnRing.SampleInArc(playerPosition, _player.Facing, _waves.recycle.aheadArcDegrees,
+                _waves.spawnDistance, _waves.arenaHalfExtents);
+            enemy.GroundHeight = SampleGround(position, position.y);
+            position.y = enemy.GroundHeight;
+            enemy.Position = position;
         }
 
         private void Kill(EnemyEntity enemy, bool byPlayer)

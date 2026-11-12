@@ -25,6 +25,23 @@ namespace Opti.Game.Config
         public int experienceMultiplier = 20;
     }
 
+    /// <summary>
+    /// Reubicación de enemigos que quedaron muy lejos del jugador: en lugar de seguirlo en una
+    /// "pelota" infinita, la misma instancia del pool reaparece en el anillo de spawn.
+    /// </summary>
+    [Serializable]
+    public sealed class RecycleSettings
+    {
+        public bool enabled = true;
+        [Tooltip("Distancia al jugador (plano XZ) a partir de la cual el enemigo se reubica. " +
+                 "Se fuerza a ser mayor que spawnDistance.y para que no reaparezca y se reubique en loop.")]
+        public float distance = 28f;
+        [Tooltip("Arco en grados, centrado hacia donde mira el jugador, en el que reaparecen. 360 = cualquier lado.")]
+        public float aheadArcDegrees = 120f;
+        [Tooltip("Cada cuántos frames se revisa a cada enemigo (el chequeo se reparte entre frames).")]
+        public int checkStride = 8;
+    }
+
     [CreateAssetMenu(menuName = "Opti/Wave Config", fileName = "WaveConfig")]
     public sealed class WaveConfig : ScriptableObject
     {
@@ -38,5 +55,6 @@ namespace Opti.Game.Config
         public Vector2 arenaHalfExtents = new Vector2(38f, 38f);
         public DifficultyCurves difficulty = new DifficultyCurves();
         public EliteSettings elite = new EliteSettings();
+        public RecycleSettings recycle = new RecycleSettings();
     }
 }
