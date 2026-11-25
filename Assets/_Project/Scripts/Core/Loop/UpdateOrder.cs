@@ -9,6 +9,7 @@ namespace Opti.Core.Loop
         public const int Input = 0;
         public const int Player = 100;
         public const int Waves = 200;
+        public const int Navigation = 250;
         public const int Enemies = 300;
         public const int Projectiles = 400;
         public const int Combat = 500;

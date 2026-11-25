@@ -13,5 +13,9 @@ namespace Opti.Bootstrap
         public CharacterController player;
         public Camera camera;
         public UIDocument ui;
+        [Tooltip("Opcional: navegación de enemigos, parpadeo de luces y corte de decoración del mapa.")]
+        public LevelConfig level;
+        [Tooltip("Luces de fuego en tiempo real que parpadean (los braseros). Las antorchas de pared son Baked y no van acá.")]
+        public Light[] flickerLights;
     }
 }
