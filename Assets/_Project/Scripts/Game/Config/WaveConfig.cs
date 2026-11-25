@@ -26,15 +26,16 @@ namespace Opti.Game.Config
     }
 
     /// <summary>
-    /// Reubicación de enemigos que quedaron muy lejos del jugador: en lugar de seguirlo en una
-    /// "pelota" infinita, la misma instancia del pool reaparece en el anillo de spawn.
+    /// Respawn de enemigos que quedaron muy lejos del jugador: en lugar de seguirlo en una
+    /// "pelota" infinita, se ocultan y la misma instancia reaparece en el anillo de spawn,
+    /// usando los turnos del spawner (al mismo ritmo que los spawns nuevos, nunca de golpe).
     /// </summary>
     [Serializable]
     public sealed class RecycleSettings
     {
         public bool enabled = true;
-        [Tooltip("Distancia al jugador (plano XZ) a partir de la cual el enemigo se reubica. " +
-                 "Se fuerza a ser mayor que spawnDistance.y para que no reaparezca y se reubique en loop.")]
+        [Tooltip("Distancia al jugador (plano XZ) a partir de la cual el enemigo se oculta y espera su respawn. " +
+                 "Se fuerza a ser mayor que spawnDistance.y para que no reaparezca y vuelva a ocultarse en loop.")]
         public float distance = 28f;
         [Tooltip("Arco en grados, centrado hacia donde mira el jugador, en el que reaparecen. 360 = cualquier lado.")]
         public float aheadArcDegrees = 120f;

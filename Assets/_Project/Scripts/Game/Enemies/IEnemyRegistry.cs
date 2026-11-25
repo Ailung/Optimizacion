@@ -8,6 +8,13 @@ namespace Opti.Game.Enemies
     {
         int AliveCount { get; }
         bool Spawn(EnemyKind kind, Vector3 position, float healthMultiplier, float speedMultiplier, bool elite);
+
+        /// <summary>
+        /// Si hay enemigos estacionados por haber quedado lejos, hace reaparecer al más antiguo alrededor
+        /// del jugador y devuelve true. El spawner lo llama en lugar de un spawn nuevo, así los respawns
+        /// salen al mismo ritmo que los spawns y nunca de golpe.
+        /// </summary>
+        bool TryRespawnParked();
     }
 
     /// <summary>Consultas y daño sobre enemigos, para armas y proyectiles.</summary>

@@ -91,6 +91,9 @@ namespace Opti.Game.Waves
             while (_spawnAccumulator >= 1f)
             {
                 _spawnAccumulator -= 1f;
+                // Los enemigos que quedaron lejos usan los mismos turnos de spawn, de a uno.
+                if (_spawner.TryRespawnParked())
+                    continue;
                 if (!SpawnOne(PickKind(), false))
                 {
                     _spawnAccumulator = 0f; // Tope de enemigos alcanzado: no se acumula deuda de spawns.

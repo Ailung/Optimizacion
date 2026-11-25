@@ -13,7 +13,7 @@ namespace Opti.Game.Enemies
 {
     /// <summary>
     /// Toda la lógica de enemigos en un solo sistema: movimiento, separación, altura del terreno,
-    /// ataques (delegados a IEnemyBehaviour), daño, muerte y reubicación de los que quedan lejos.
+    /// ataques (delegados a IEnemyBehaviour), daño, muerte y respawn de los que quedan lejos.
     /// Los enemigos no tienen MonoBehaviours.
     /// </summary>
     public sealed class EnemySystem : IUpdatable, IEnemySpawner, IEnemyRegistry, IEnemyActions
@@ -35,6 +35,7 @@ namespace Opti.Game.Enemies
         private readonly List<EnemyEntity> _active;
         private readonly List<EnemyEntity> _cellBuffer = new List<EnemyEntity>(64);
         private readonly List<EnemyEntity> _nearestBuffer = new List<EnemyEntity>(64);
+        private readonly Queue<EnemyEntity> _parked;
         private readonly SpatialGrid<EnemyEntity> _grid = new SpatialGrid<EnemyEntity>(2f);
         private int _frame;
         private int _alive;
@@ -47,6 +48,7 @@ namespace Opti.Game.Enemies
             _events = events;
             _waves = waves;
             _active = new List<EnemyEntity>(waves.maxAliveEnemies);
+            _parked = new Queue<EnemyEntity>(waves.maxAliveEnemies); // Capacidad fija: Enqueue no aloca.
 
             _behaviours[EnemyKind.Melee] = new MeleeBehaviour();
             _behaviours[EnemyKind.Ranged] = new RangedBehaviour();
@@ -91,6 +93,7 @@ namespace Opti.Game.Enemies
             enemy.Elite = elite;
             enemy.AttackTimer = config.attackCooldown;
             enemy.Alive = true;
+            enemy.Parked = false;
             enemy.Position = position;
             enemy.GroundHeight = SampleGround(position, position.y);
             enemy.Position.y = enemy.GroundHeight;
@@ -120,13 +123,16 @@ namespace Opti.Game.Enemies
             for (var i = 0; i < _active.Count; i++)
             {
                 var enemy = _active[i];
-                if (!enemy.Alive)
+                if (!enemy.Alive || enemy.Parked)
                     continue;
 
                 // El chequeo se reparte entre frames igual que el raycast al piso.
                 if (canRecycle && (i + _frame) % recycleStride == 0
                     && PlanarDistanceSqr(enemy.Position, playerPosition) > recycleDistanceSqr)
-                    Recycle(enemy, playerPosition);
+                {
+                    Park(enemy);
+                    continue;
+                }
 
                 var velocity = _player.IsAlive
                     ? _behaviours[enemy.Config.kind].Tick(enemy, _player, this, deltaTime)
@@ -250,18 +256,34 @@ namespace Opti.Game.Enemies
             Kill(enemy, false);
         }
 
-        /// <summary>
-        /// Reubica un enemigo que quedó demasiado lejos en el anillo de spawn, preferentemente hacia
-        /// donde mira el jugador. Es la misma instancia (sin pasar por el pool, sin Instantiate/Destroy)
-        /// y conserva vida, élite y experiencia: solo cambia de lugar.
-        /// </summary>
-        private void Recycle(EnemyEntity enemy, Vector3 playerPosition)
+        public bool TryRespawnParked()
         {
-            var position = SpawnRing.SampleInArc(playerPosition, _player.Facing, _waves.recycle.aheadArcDegrees,
+            if (_parked.Count == 0 || !_player.IsAlive)
+                return false;
+
+            var enemy = _parked.Dequeue();
+            var position = SpawnRing.SampleInArc(_player.Position, _player.Facing, _waves.recycle.aheadArcDegrees,
                 _waves.spawnDistance, _waves.arenaHalfExtents);
             enemy.GroundHeight = SampleGround(position, position.y);
             position.y = enemy.GroundHeight;
             enemy.Position = position;
+            enemy.Parked = false;
+            enemy.Transform.position = position;
+            enemy.View.SetActive(true);
+            return true;
+        }
+
+        /// <summary>
+        /// Estaciona un enemigo que quedó demasiado lejos: se oculta y sale de la grilla, pero sigue vivo
+        /// y contando para el tope. Reaparece cuando el spawner llama a <see cref="TryRespawnParked"/>.
+        /// Es la misma instancia (sin pasar por el pool, sin Instantiate/Destroy) y conserva vida, élite
+        /// y experiencia.
+        /// </summary>
+        private void Park(EnemyEntity enemy)
+        {
+            enemy.Parked = true;
+            enemy.View.SetActive(false);
+            _parked.Enqueue(enemy);
         }
 
         private void Kill(EnemyEntity enemy, bool byPlayer)
@@ -333,7 +355,7 @@ namespace Opti.Game.Enemies
             for (var i = 0; i < _active.Count; i++)
             {
                 var enemy = _active[i];
-                if (enemy.Alive)
+                if (enemy.Alive && !enemy.Parked)
                     _grid.Insert(enemy, enemy.Position);
             }
         }

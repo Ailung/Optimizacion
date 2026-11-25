@@ -29,6 +29,8 @@ namespace Opti.Game.Enemies
         public float AttackTimer;
         public float GroundHeight;
         public bool Alive;
+        /// <summary>Quedó lejos del jugador: está oculto y fuera de la grilla esperando su turno de respawn.</summary>
+        public bool Parked;
         public bool Elite;
         public int Experience;
     }
