@@ -23,6 +23,7 @@ namespace Opti.Game.Player
         private float _health;
         private float _verticalVelocity;
         private float _invulnerableTimer;
+        private float _shieldTimer;
         private Vector3 _facing = Vector3.forward;
 
         public PlayerSystem(CharacterController controller, IPlayerInput input, IEventBus events,
@@ -43,6 +44,7 @@ namespace Opti.Game.Player
         public Vector3 Facing => _facing;
         public float Radius => _config.radius;
         public bool IsAlive => _health > 0f;
+        public bool IsShielded => _shieldTimer > 0f;
 
         public void PublishHealth() => _events.Publish(new PlayerHealthChanged { Current = _health, Max = _stats.MaxHealth });
 
@@ -53,6 +55,13 @@ namespace Opti.Game.Player
 
             if (_invulnerableTimer > 0f)
                 _invulnerableTimer -= deltaTime;
+
+            if (_shieldTimer > 0f)
+            {
+                _shieldTimer -= deltaTime;
+                if (_shieldTimer <= 0f)
+                    _events.Publish(new PlayerShieldChanged { Active = false });
+            }
 
             var input = _input.Move;
             var planar = new Vector3(input.x, 0f, input.y);
@@ -82,7 +91,7 @@ namespace Opti.Game.Player
 
         public void ApplyDamage(float amount)
         {
-            if (!IsAlive || _invulnerableTimer > 0f || amount <= 0f)
+            if (!IsAlive || _invulnerableTimer > 0f || _shieldTimer > 0f || amount <= 0f)
                 return;
 
             _invulnerableTimer = _config.invulnerability;
@@ -92,6 +101,15 @@ namespace Opti.Game.Player
 
             if (!IsAlive)
                 _events.Publish(new PlayerDied());
+        }
+
+        public void GrantShield(float duration)
+        {
+            if (!IsAlive || duration <= 0f)
+                return;
+            // Agarrar otro escudo con uno activo lo renueva, no lo acumula.
+            _shieldTimer = Mathf.Max(_shieldTimer, duration);
+            _events.Publish(new PlayerShieldChanged { Active = true, Duration = _shieldTimer });
         }
 
         public void Heal(float amount)

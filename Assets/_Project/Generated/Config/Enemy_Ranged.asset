@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Enemy_Ranged
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.EnemyConfig
   kind: 1
-  prefab: {fileID: 2928804509648307394, guid: 38bea679af03ef841980e0598a536a1d, type: 3}
+  prefab: {fileID: 4197835284815703959, guid: 38bea679af03ef841980e0598a536a1d, type: 3}
   maxHealth: 8
   moveSpeed: 2.5
   damage: 6

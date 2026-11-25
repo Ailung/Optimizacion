@@ -1,0 +1,34 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8387daeddba74f0ebb9c8765d6bba2e0, type: 3}
+  m_Name: LootConfig
+  m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.LootConfig
+  barrelPrefab: {fileID: 2255614038650128736, guid: f2c1a600e035adf41bdfdc2f9696d5bb, type: 3}
+  magnetPickupPrefab: {fileID: 3703872469838426575, guid: 9d2a29da0f99f3b48a41c9c5e91601a5, type: 3}
+  shieldPickupPrefab: {fileID: 9173435601170384921, guid: 249f9659e9b1ca74dbbbb22b14374a76, type: 3}
+  shieldVisualPrefab: {fileID: 4885076015108866033, guid: da287ad55c3071549867a8b8a5866b56, type: 3}
+  barrels:
+    spawnInterval: 10
+    maxAlive: 6
+    spawnDistance: {x: 12, y: 22}
+    despawnDistance: 40
+  chancesNoLuck:
+    heal: 0.4
+    magnet: 0.15
+    shield: 0.15
+    nothing: 0.3
+  chancesMaxLuck:
+    heal: 0.6
+    magnet: 0.2
+    shield: 0.2
+    nothing: 0
+  shieldDuration: 6

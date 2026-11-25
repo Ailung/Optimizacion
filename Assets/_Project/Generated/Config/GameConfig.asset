@@ -21,6 +21,7 @@ MonoBehaviour:
   upgrades: {fileID: 11400000, guid: 8815bf10b32dc7b488c8939a31f29dad, type: 2}
   progression: {fileID: 11400000, guid: d919344f002836a44a58b6d833110223, type: 2}
   vfx: {fileID: 11400000, guid: e7552df8fb176db46b5393d5c4756140, type: 2}
-  audio: {fileID: 11400000, guid: 38a1761cca38be646baae09dde776406, type: 2}
-  enemyProjectilePrefab: {fileID: 887790967427302733, guid: d1e75bf32c073b74ab5ff4f1ba9dff0e, type: 3}
+  loot: {fileID: 11400000, guid: 5df344f4582e2d045a8879544ba30f22, type: 2}
+  audio: {fileID: 11400000, guid: c4f89088516d31f43a6531fc865ef749, type: 2}
+  enemyProjectilePrefab: {fileID: 4698366478505512448, guid: d1e75bf32c073b74ab5ff4f1ba9dff0e, type: 3}
   enemyProjectileRadius: 0.3

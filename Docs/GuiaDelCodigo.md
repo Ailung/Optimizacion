@@ -20,7 +20,7 @@ Bootstrap (MonoBehaviour)          → solo tiene Awake() y OnDestroy()
           └── engancha el Game Loop
 ```
 
-- `Bootstrap.cs` tiene **un solo campo** en el Inspector, `SceneReferences`, con las 5 cosas que la escena le tiene que dar: la config, el jugador, la cámara, la UI y el contenedor de barriles.
+- `Bootstrap.cs` tiene **un solo campo** en el Inspector, `SceneReferences`, con las 4 cosas que la escena le tiene que dar: la config, el jugador, la cámara y la UI. Los barriles ya no están en la escena: salen de un pool.
 - `GameContext.cs` es el único lugar donde se ve **cómo se conecta todo**. Si querés entender quién depende de quién, leé el método `InstallGame`: va en orden, creando jugador, VFX, enemigos, combate, proyectiles, armas, progresión, flujo, rondas, UI y audio (`InstallAudio`).
 - **Inyección de dependencias:** ningún sistema "busca" a otro. Por ejemplo, `RoundSystem` recibe un `IEnemySpawner` en el constructor y no sabe que detrás está `EnemySystem`. Por eso no hay Singletons ni `FindObjectOfType`.
 
@@ -89,7 +89,7 @@ Se usan pools para enemigos, proyectiles (los del jugador y los enemigos), gemas
    - reconstruye la **grilla espacial**.
 4. **ProjectileSystem** mueve las balas y, consultando la grilla, chequea si tocaron algo.
 5. **WeaponSystem** descuenta el cooldown de cada arma, y las que están listas disparan.
-6. **PickupSystem** atrae las gemas cercanas y suma la XP.
+6. **PickupSystem** atrae las gemas cercanas y suma la XP, y aplica los power-ups de los barriles (curación, imán o escudo). **DestructibleSystem** (4 veces por segundo) hace aparecer un barril cada tanto y devuelve al pool los que quedaron lejos.
 7. **VfxService** devuelve al pool las partículas que terminaron. En la misma fase, **PlayerDamageFeedback** tiñe de rojo y hace parpadear al jugador después de un golpe (con `MaterialPropertyBlock`, sin instanciar materiales); fuera de un golpe no hace nada.
 8. **SfxService** libera las voces de audio que terminaron (solo esas, sin recorrer todas), y **CrossfadeTrackPlayer** avanza los fundidos de la música y del ambiente.
 9. **CameraFollowSystem** sigue al jugador (fase Late) y tiembla un instante cuando recibe daño. La UI suma un borde rojo que se desvanece con una transición de USS. Los tres escuchan el evento `PlayerDamaged`.

@@ -180,6 +180,7 @@ namespace Opti.Game.Progression
                 case PassiveKind.AttackSpeed: _stats.AttackSpeedBonus += value; break;
                 case PassiveKind.Damage: _stats.DamageBonus += value; break;
                 case PassiveKind.PickupRadius: _stats.PickupRadiusBonus += value; break;
+                case PassiveKind.Luck: _stats.LuckBonus += value; break;
                 case PassiveKind.MaxHealth:
                     _stats.MaxHealthBonus += value;
                     _player.Heal(value);

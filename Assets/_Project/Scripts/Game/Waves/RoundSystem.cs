@@ -4,6 +4,7 @@ using Opti.Game.Config;
 using Opti.Game.Enemies;
 using Opti.Game.Events;
 using Opti.Game.Player;
+using Opti.Game.Spatial;
 using UnityEngine;
 
 namespace Opti.Game.Waves
@@ -90,6 +91,9 @@ namespace Opti.Game.Waves
             while (_spawnAccumulator >= 1f)
             {
                 _spawnAccumulator -= 1f;
+                // Los enemigos que quedaron lejos usan los mismos turnos de spawn, de a uno.
+                if (_spawner.TryRespawnParked())
+                    continue;
                 if (!SpawnOne(PickKind(), false))
                 {
                     _spawnAccumulator = 0f; // Tope de enemigos alcanzado: no se acumula deuda de spawns.
@@ -121,14 +125,6 @@ namespace Opti.Game.Waves
         }
 
         /// <summary>Punto en un anillo alrededor del jugador, fuera de cámara, dentro del mapa.</summary>
-        private Vector3 SpawnPosition()
-        {
-            var angle = Random.value * Mathf.PI * 2f;
-            var distance = Random.Range(_config.spawnDistance.x, _config.spawnDistance.y);
-            var center = _player.Position;
-            var x = Mathf.Clamp(center.x + Mathf.Cos(angle) * distance, -_config.arenaHalfExtents.x, _config.arenaHalfExtents.x);
-            var z = Mathf.Clamp(center.z + Mathf.Sin(angle) * distance, -_config.arenaHalfExtents.y, _config.arenaHalfExtents.y);
-            return new Vector3(x, center.y, z);
-        }
+        private Vector3 SpawnPosition() => SpawnRing.Sample(_player.Position, _config.spawnDistance, _config.arenaHalfExtents);
     }
 }
