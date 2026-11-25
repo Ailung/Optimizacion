@@ -125,11 +125,25 @@ namespace Opti.Editor
             for (var z = 0; z < tilesZ; z++)
             {
                 var center = new Vector3(-half.x + (x + 0.5f) * Tile, 0f, -half.y + (z + 0.5f) * Tile);
+                if (UnderPlatform(center))
+                    continue; // Tapada por un bloque: no se ve y solo sumaría vértices.
+
                 // Rotar de a 90° con la misma semilla rompe la repetición del patrón sin perder la grilla.
                 var tile = Place(Pick(FloorTiles, random), parent, 90f * random.Next(4), center, Anchor.Top);
-                if (tile != null)
-                    tile.name = $"Floor_{x}_{z}";
+                if (tile == null)
+                    continue;
+                tile.name = $"Floor_{x}_{z}";
+                // El GroundCollider de seguridad ya cubre todo el piso: 400 MeshColliders más serían redundantes.
+                StripColliders(tile);
             }
+        }
+
+        private static bool UnderPlatform(Vector3 point)
+        {
+            foreach (var platform in Platforms)
+                if (Mathf.Abs(point.x - platform.x) < Tile && Mathf.Abs(point.z - platform.z) < Tile)
+                    return true;
+            return false;
         }
 
         private static void BuildWalls(Transform parent, int tilesX, int tilesZ, Vector2 half)
@@ -176,7 +190,13 @@ namespace Opti.Editor
                 var center = Platforms[i];
                 for (var bx = -1; bx <= 1; bx += 2)
                 for (var bz = -1; bz <= 1; bz += 2)
-                    Place(PlatformBlock, group, 0f, center + new Vector3(bx * Tile * 0.5f, 0f, bz * Tile * 0.5f), Anchor.Bottom);
+                {
+                    var blockCenter = center + new Vector3(bx * Tile * 0.5f, 0f, bz * Tile * 0.5f);
+                    Place(PlatformBlock, group, 0f, blockCenter, Anchor.Bottom);
+                    // Los bloques Base del pack son solo las 4 caras laterales (sin tapa): se cubren con una baldosa.
+                    // Va sin collider porque el BoxCollider del bloque ya llega a esa altura.
+                    StripColliders(Place(FloorTiles[0], group, 90f * random.Next(4), blockCenter + Vector3.up * PlatformHeight, Anchor.Top));
+                }
 
                 PlaceStairs(group, center + new Vector3(0f, 0f, -Tile), Vector3.forward);
 
@@ -189,27 +209,49 @@ namespace Opti.Editor
             }
         }
 
+        /// <summary>
+        /// Un prop por tramo de pared, centrado entre dos columnas (que van cada 8 m) y apoyado contra la cara interna.
+        /// La posición se ajusta con los bounds del prop ya rotado, así ninguno atraviesa la pared ni las columnas.
+        /// </summary>
         private static void BuildWallProps(Transform parent, Vector2 half, System.Random random)
         {
-            // Grupos de props contra las paredes, dejando libre el centro donde se pelea.
-            const int perSide = 9;
-            const float inset = 1.2f;
-            for (var side = 0; side < 4; side++)
-            for (var i = 0; i < perSide; i++)
-            {
-                var t = (i + 0.5f) / perSide * 2f - 1f;
-                var jitter = ((float)random.NextDouble() - 0.5f) * 3f;
-                var along = side < 2 ? t * (half.x - 4f) + jitter : t * (half.y - 4f) + jitter;
-                Vector3 position;
-                switch (side)
-                {
-                    case 0: position = new Vector3(along, 0f, half.y - inset); break;
-                    case 1: position = new Vector3(along, 0f, -half.y + inset); break;
-                    case 2: position = new Vector3(half.x - inset, 0f, along); break;
-                    default: position = new Vector3(-half.x + inset, 0f, along); break;
-                }
+            const float wallFace = 0.25f;     // media pared: la cara interna está a 0,25 m del eje.
+            const float columnRadius = 0.55f; // las columnas med miden ~1,04 m de ancho.
+            const float gap = 0.1f;
+            var span = 2f * Tile;              // distancia entre columnas
 
-                StripColliders(Place(Pick(WallProps, random), parent, (float)random.NextDouble() * 360f, position, Anchor.Bottom));
+            for (var side = 0; side < 4; side++)
+            {
+                var alongX = side < 2;
+                var length = alongX ? half.x : half.y;
+                var slots = Mathf.RoundToInt(length * 2f / span);
+                for (var i = 0; i < slots; i++)
+                {
+                    var slotCenter = -length + (i + 0.5f) * span;
+                    var prop = Place(Pick(WallProps, random), parent, (float)random.NextDouble() * 360f, Vector3.zero, Anchor.Bottom);
+                    if (prop == null)
+                        continue;
+
+                    var size = WorldBounds(prop).extents;
+                    var alongExtent = alongX ? size.x : size.z;
+                    var acrossExtent = alongX ? size.z : size.x;
+                    var room = Mathf.Max(0f, span * 0.5f - columnRadius - gap - alongExtent);
+                    var along = slotCenter + ((float)random.NextDouble() * 2f - 1f) * room;
+                    var across = (alongX ? half.y : half.x) - wallFace - gap - acrossExtent;
+
+                    Vector3 position;
+                    switch (side)
+                    {
+                        case 0: position = new Vector3(along, 0f, across); break;
+                        case 1: position = new Vector3(along, 0f, -across); break;
+                        case 2: position = new Vector3(across, 0f, along); break;
+                        default: position = new Vector3(-across, 0f, along); break;
+                    }
+
+                    // Place dejó el centro de los bounds en el origen: alcanza con mover la instancia.
+                    prop.transform.position += position;
+                    StripColliders(prop);
+                }
             }
         }
 
