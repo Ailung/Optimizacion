@@ -77,7 +77,7 @@ Assets/_Project/
     Game/View/            CameraFollowSystem y feedback visual
     Game/Vfx/             VfxService
   UI/                     GameUI.uxml, GameUI.uss
-  Editor/                 (asmdef Opti.Editor) PlaceholderSceneBuilder
+  Editor/                 (asmdef Opti.Editor) PlaceholderSceneBuilder, DungeonArenaBuilder
   Tests/EditMode/         (asmdef Opti.Tests.EditMode) tests NUnit del core
   Generated/              salida del menú de escena de prueba (se regenera)
 Docs/                     GuiaDelCodigo.md, Arquitectura.md, TecnicasDeOptimizacion.md, SubirAssets.md
@@ -114,7 +114,8 @@ Docs/                     GuiaDelCodigo.md, Arquitectura.md, TecnicasDeOptimizac
 ## Probar en Unity (lo hace Alan)
 
 1. Abrir con Unity `6000.3.13f1`.
-2. Menú **Opti > Crear escena de prueba**: genera `Assets/_Project/Scenes/Game.unity` (y la agrega al Build), con mapa con alturas, barriles, jugador, luces con sombras, prefabs, partículas, materiales, sonidos placeholder sintetizados (`Generated/Audio`) y todas las configs en `Assets/_Project/Generated`, y conecta todo al `Bootstrap`.
+2. Menú **Opti > Crear escena de prueba**: genera `Assets/_Project/Scenes/Game.unity` (y la agrega al Build), con mapa con alturas, barriles, jugador, luces con sombras, prefabs, partículas, materiales, sonidos placeholder sintetizados (`Generated/Audio`) y todas las configs en `Assets/_Project/Generated`, y conecta todo al `Bootstrap`. Si el Fantastic Dungeon Pack está importado, el mapa se arma con sus modelos (`DungeonArenaBuilder`); si no, con primitivas.
+   - Para cambiar solo el mapa de la escena abierta, sin regenerar nada más: **Opti > Mapa > Reconstruir mapa dungeon** (reemplaza el objeto `Arena`).
 3. Play en `Game.unity`. Para llegar rápido a rondas pesadas, bajar `roundDuration` en `WaveConfig`.
    - Para sumar solo el audio a una escena existente, sin regenerarla: **Opti > Audio > Agregar sonidos de prueba**. Crea clips, `SoundCue` y `AudioConfig` en `Assets/_Project/Audio/Placeholder` (fuera de `Generated/`) y los asigna al `GameConfig` del proyecto (o al seleccionado, si hay varios).
 4. Si un cambio agrega prefabs o configs nuevas, hay que volver a correr el menú (regenera `Generated/`; las configs personalizadas conviene duplicarlas fuera de esa carpeta).
