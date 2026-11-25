@@ -57,6 +57,15 @@ namespace Opti.Game.Enemies
             var prewarm = Mathf.Max(8, waves.maxAliveEnemies / Mathf.Max(1, configs.Length));
             foreach (var config in configs)
             {
+                // Una config incompleta no tiene que tirar abajo toda la escena: se avisa una vez y ese tipo no aparece.
+                if (config == null || config.prefab == null)
+                {
+                    Debug.LogError(config == null
+                        ? "[Opti] GameConfig.enemies tiene un elemento vacío."
+                        : $"[Opti] {config.name} no tiene prefab asignado: ese tipo de enemigo no va a aparecer.", config);
+                    continue;
+                }
+
                 var captured = config;
                 _configs[config.kind] = config;
                 var pool = new ObjectPool<EnemyEntity>(
