@@ -167,3 +167,8 @@ MonoBehaviour:
     healthMultiplier: 15
     scale: 2
     experienceMultiplier: 20
+  recycle:
+    enabled: 1
+    distance: 28
+    aheadArcDegrees: 120
+    checkStride: 8

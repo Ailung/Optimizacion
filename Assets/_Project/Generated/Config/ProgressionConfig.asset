@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bb9040e9ee821c643af7b556f5a08782, type: 3}
   m_Name: ProgressionConfig
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.ProgressionConfig
-  experienceGemPrefab: {fileID: 1885402841915289463, guid: 962256315b7a1e444bf9ce394652f901, type: 3}
-  healPickupPrefab: {fileID: 6531073094932010779, guid: e16bc253e0227454dbd86bc71cdf3678, type: 3}
+  experienceGemPrefab: {fileID: 0}
+  healPickupPrefab: {fileID: 0}
   baseExperience: 5
   experiencePerLevel: 6
   magnetSpeed: 14
