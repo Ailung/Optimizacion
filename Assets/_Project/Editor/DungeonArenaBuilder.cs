@@ -37,16 +37,17 @@ namespace Opti.Editor
         /// <summary>Props sin luces ni partículas, para decorar el borde sin sumar costo de iluminación.</summary>
         private static readonly string[] WallProps =
         {
-            "P_PROP_barrel_dungeon_01", "P_PROP_barrel_dungeon_02", "P_PROP_barrel_dungeon_03", "P_PROP_crate_dungeon_01",
+            // Sin barriles: el barril es el objeto rompible del juego y la decoración no tiene que confundirse con él.
+            "P_PROP_crate_dungeon_01",
             "P_PROP_box_dungeon_01", "P_PROP_box_dungeon_03", "P_PROP_sack_dungeon_01", "P_PROP_sack_dungeon_03",
             "P_PROP_pot_dungeon_01", "P_PROP_pot_dungeon_04", "P_PROP_skeleton_bonepile_dungeon_01",
             "P_PROP_skeleton_skull_dungeon_01", "P_PROP_debris_stones_dungeon_01", "P_PROP_debris_stones_dungeon_03",
-            "P_PROP_dirtpile_dungeon_01", "COMP_PROP_skeleton_dungeon_01", "COMP_PROP_barrel_shelf_dungeon"
+            "P_PROP_dirtpile_dungeon_01", "COMP_PROP_skeleton_dungeon_01"
         };
 
         private static readonly string[] PlatformProps =
         {
-            "P_PROP_chest_dungeon_01", "P_PROP_goldpile_dungeon_01", "P_PROP_barrel_dungeon_04", "P_PROP_box_dungeon_05",
+            "P_PROP_chest_dungeon_01", "P_PROP_goldpile_dungeon_01", "P_PROP_box_dungeon_01", "P_PROP_box_dungeon_05",
             "COMP_PROP_skeleton_skull_dungeon"
         };
 
@@ -56,6 +57,27 @@ namespace Opti.Editor
             new Vector3(-18f, 0f, 14f), new Vector3(18f, 0f, 16f), new Vector3(-16f, 0f, -18f),
             new Vector3(20f, 0f, -14f), new Vector3(0f, 0f, 24f)
         };
+
+        /// <summary>Barril del pack que se usa como objeto rompible que suelta power-ups.</summary>
+        private const string BreakableBarrel = "P_PROP_barrel_dungeon_01";
+
+        /// <summary>
+        /// Instancia el modelo del barril rompible listo para meter en un prefab de pool: desempacado, sin colliders
+        /// (los golpes se resuelven por distancia) y sin flags estáticos, porque el pool lo mueve en runtime.
+        /// Devuelve null si el pack no está importado.
+        /// </summary>
+        public static GameObject CreateBreakableBarrelModel()
+        {
+            var prefab = Load(BreakableBarrel);
+            if (prefab == null)
+                return null;
+
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab);
+            StripColliders(instance);
+            foreach (var child in instance.GetComponentsInChildren<Transform>())
+                GameObjectUtility.SetStaticEditorFlags(child.gameObject, 0);
+            return instance;
+        }
 
         /// <summary>True si el pack está importado en el proyecto.</summary>
         public static bool IsAvailable => AssetDatabase.IsValidFolder(PackRoot) && Load(Wall) != null;
