@@ -12,6 +12,8 @@ namespace Opti.Game.Config
         public UpgradeCatalog upgrades;
         public ProgressionConfig progression;
         public VfxConfig vfx;
+        [Tooltip("Opcional: sin LootConfig no aparecen barriles ni power-ups.")]
+        public LootConfig loot;
         [Tooltip("Opcional: sin AudioConfig el juego corre en silencio.")]
         public AudioConfig audio;
         [Tooltip("Vista del proyectil enemigo.")]
