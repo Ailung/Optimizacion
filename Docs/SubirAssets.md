@@ -90,10 +90,9 @@ Creá el prefab en `Content/Prefabs/` y cumplí esto según el tipo:
 - El `lifetime` de la entrada en `VfxConfig` tiene que cubrir la duración del efecto, porque cuando se cumple se corta.
 - Cantidad de partículas moderada: algunos efectos (golpe, muerte) aparecen decenas de veces por segundo.
 
-**Jugador y barriles** (están en la escena, no en un prefab)
+**Jugador** (está en la escena, no en un prefab)
 
 - *Jugador*: en `Game.unity`, dentro del objeto `Player` (el que tiene el `CharacterController`), reemplazá el hijo `Body` por tu modelo. Dejá el modelo en la capa **Ignore Raycast**, como el resto del jugador, y borrale el collider.
-- *Barriles/destructibles*: son los hijos del objeto `Destructibles`. Podés reemplazarlos por tu modelo, pero tienen que seguir siendo **hijos directos** de `Destructibles`; el código los toma de ahí al arrancar.
 
 ## Paso 6: Conectar el prefab a la config
 
@@ -105,6 +104,7 @@ Abrí la config de `Content/Config/` que corresponda y arrastrá tu prefab al ca
 | Cuchillos / orbes | `Weapon_Knife`, `Weapon_Orbit` | `projectilePrefab` |
 | Bala enemiga | `GameConfig` | `enemyProjectilePrefab` |
 | Gema de XP / curación | `ProgressionConfig` | `experienceGemPrefab` / `healPickupPrefab` |
+| Barril / imán / escudo / aura del escudo | `LootConfig` | `barrelPrefab` / `magnetPickupPrefab` / `shieldPickupPrefab` / `shieldVisualPrefab` |
 | Golpe, muerte, explosión, tajo, rayo, subida de nivel | `VfxConfig` | `entries[n].prefab` (según `kind`) |
 
 Si el modelo nuevo tiene otro tamaño, ajustá el campo `radius` de la config (`EnemyConfig.radius`, `GameConfig.enemyProjectileRadius`): es el radio que usa el código para las colisiones, y tiene que parecerse al tamaño visible.

@@ -63,7 +63,8 @@ namespace Opti.Bootstrap
             // Mundo y combate
             var vfx = new VfxService(config.vfx, pools, scheduler);
             var enemies = new EnemySystem(config.enemies, config.waves, player, vfx, events, scheduler, pools);
-            var destructibles = new DestructibleSystem(scene.destructibles, config.progression.destructibleHealth, events);
+            var destructibles = new DestructibleSystem(config.loot, config.waves, config.progression.destructibleHealth,
+                player, events, scheduler, pools);
             var combat = new CombatService(enemies, destructibles);
             var projectiles = new ProjectileSystem(combat, player, events, scheduler, pools,
                 config.enemyProjectilePrefab, config.enemyProjectileRadius);
@@ -71,7 +72,7 @@ namespace Opti.Bootstrap
 
             // Progresión y flujo de la partida
             var experience = new ExperienceSystem(config.progression, events);
-            new PickupSystem(config.progression, player, stats, experience, events, scheduler, pools);
+            new PickupSystem(config.progression, config.loot, player, stats, experience, events, scheduler, pools);
             var flow = new GameFlow(pause, events);
             var upgrades = new UpgradeSystem(config.upgrades, weapons, stats, player, pause, events);
             var rounds = new RoundSystem(config.waves, enemies, player, events, scheduler);
@@ -80,6 +81,9 @@ namespace Opti.Bootstrap
             // Presentación
             new CameraFollowSystem(scene.camera.transform, player, config.player.damageFeedback, events, scheduler);
             new PlayerDamageFeedback(scene.player.transform, config.player, vfx, events, scheduler);
+            // Después de PlayerDamageFeedback, para que el escudo no entre en su lista de Renderers.
+            Track(new ShieldFeedback(config.loot != null ? config.loot.shieldVisualPrefab : null,
+                scene.player.transform, events));
             new GameUiPresenter(scene.ui, flow, upgrades, rounds, events, scheduler);
             InstallAudio(config.audio, scene.camera.transform, player, flow, pause, events, scheduler, pools);
 

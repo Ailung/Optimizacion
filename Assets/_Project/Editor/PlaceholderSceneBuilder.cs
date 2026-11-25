@@ -66,6 +66,10 @@ namespace Opti.Editor
             var enemyShotView = CreateGlowPrefab("Projectile_Enemy", PrimitiveType.Sphere, new Color(1f, 0.2f, 0.8f), Vector3.one * 0.4f);
             var gemView = CreateGlowPrefab("Pickup_Experience", PrimitiveType.Cube, new Color(0.25f, 0.55f, 1f), Vector3.one * 0.3f);
             var healView = CreateGlowPrefab("Pickup_Heal", PrimitiveType.Sphere, new Color(0.2f, 1f, 0.35f), Vector3.one * 0.5f);
+            var magnetView = CreateGlowPrefab("Pickup_Magnet", PrimitiveType.Capsule, new Color(1f, 0.25f, 0.3f), new Vector3(0.35f, 0.3f, 0.35f));
+            var shieldView = CreateGlowPrefab("Pickup_Shield", PrimitiveType.Cube, new Color(1f, 0.85f, 0.2f), new Vector3(0.45f, 0.45f, 0.12f));
+            var barrelView = CreateBarrelPrefab("Destructible_Barrel", new Color(0.55f, 0.35f, 0.18f));
+            var shieldAura = CreateShieldAuraPrefab("Shield_Aura", new Color(1f, 0.85f, 0.25f, 0.25f));
 
             var player = Asset<PlayerConfig>("PlayerConfig");
 
@@ -89,12 +93,21 @@ namespace Opti.Editor
                 Passive("Passive_MaxHealth", PassiveKind.MaxHealth, "Corazón", "+20 de vida máxima.", 20f),
                 Passive("Passive_AttackSpeed", PassiveKind.AttackSpeed, "Furia", "+12% velocidad de ataque.", 0.12f),
                 Passive("Passive_Damage", PassiveKind.Damage, "Filo", "+15% de daño.", 0.15f),
-                Passive("Passive_Pickup", PassiveKind.PickupRadius, "Imán", "+25% radio de recolección.", 0.25f)
+                Passive("Passive_Pickup", PassiveKind.PickupRadius, "Imán", "+25% radio de recolección.", 0.25f),
+                // 5 niveles x 0.2 = suerte 1: los barriles pasan de 40/15/15/30 a 60/20/20/0 (curación/imán/escudo/nada).
+                Passive("Passive_Luck", PassiveKind.Luck, "Trébol", "Los barriles sueltan más y mejores objetos.", 0.2f)
             };
 
             var progression = Asset<ProgressionConfig>("ProgressionConfig");
             progression.experienceGemPrefab = gemView;
             progression.healPickupPrefab = healView;
+
+            var loot = Asset<LootConfig>("LootConfig");
+            loot.barrelPrefab = barrelView;
+            loot.magnetPickupPrefab = magnetView;
+            loot.shieldPickupPrefab = shieldView;
+            loot.shieldVisualPrefab = shieldAura;
+            EditorUtility.SetDirty(loot);
 
             var vfx = Asset<VfxConfig>("VfxConfig");
             vfx.entries = new[]
@@ -115,6 +128,7 @@ namespace Opti.Editor
             game.upgrades = catalog;
             game.progression = progression;
             game.vfx = vfx;
+            game.loot = loot;
             game.audio = PlaceholderAudioBuilder.Create(AudioPath, ConfigPath);
             game.enemyProjectilePrefab = enemyShotView;
 
@@ -198,6 +212,25 @@ namespace Opti.Editor
             var root = new GameObject(name);
             var visual = CreatePrimitive(shape, root.transform, GetMaterial(name, color, true), scale, Vector3.zero);
             visual.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            return SavePrefab(root, name);
+        }
+
+        /// <summary>Barril con el pivote en la base, sin Collider: los golpes se resuelven por distancia.</summary>
+        private static GameObject CreateBarrelPrefab(string name, Color color)
+        {
+            var root = new GameObject(name);
+            CreatePrimitive(PrimitiveType.Cylinder, root.transform, GetMaterial("Barrel", color, false),
+                new Vector3(0.9f, 0.6f, 0.9f), new Vector3(0f, 0.6f, 0f));
+            return SavePrefab(root, name);
+        }
+
+        /// <summary>Esfera transparente alrededor del jugador mientras dura el escudo.</summary>
+        private static GameObject CreateShieldAuraPrefab(string name, Color color)
+        {
+            var root = new GameObject(name);
+            var sphere = CreatePrimitive(PrimitiveType.Sphere, root.transform, TrailMaterial(name, color),
+                Vector3.one * 2.2f, new Vector3(0f, 1f, 0f));
+            sphere.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
             return SavePrefab(root, name);
         }
 
@@ -365,7 +398,6 @@ namespace Opti.Editor
             cameraObject.transform.SetPositionAndRotation(new Vector3(0f, 18f, -13f), Quaternion.Euler(55f, 0f, 0f));
 
             BuildArena(config.waves.arenaHalfExtents);
-            var destructibles = BuildDestructibles(config.waves.arenaHalfExtents);
             var player = BuildPlayer();
             var ui = BuildUi();
 
@@ -375,7 +407,6 @@ namespace Opti.Editor
             serialized.FindProperty("references.player").objectReferenceValue = player;
             serialized.FindProperty("references.camera").objectReferenceValue = camera;
             serialized.FindProperty("references.ui").objectReferenceValue = ui;
-            serialized.FindProperty("references.destructibles").objectReferenceValue = destructibles;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -415,27 +446,6 @@ namespace Opti.Editor
                     new Vector3(4f, 0.5f, Mathf.Sqrt(rampLength * rampLength + height * height)),
                     Quaternion.Euler(-angle, 0f, 0f));
             }
-        }
-
-        private static Transform BuildDestructibles(Vector2 halfExtents)
-        {
-            var parent = new GameObject("Destructibles").transform;
-            var wood = GetMaterial("Barrel", new Color(0.55f, 0.35f, 0.18f), false);
-            var random = new System.Random(7);
-            for (var i = 0; i < 24; i++)
-            {
-                var x = (float)(random.NextDouble() * 2 - 1) * (halfExtents.x - 4f);
-                var z = (float)(random.NextDouble() * 2 - 1) * (halfExtents.y - 4f);
-                if (Mathf.Abs(x) < 5f && Mathf.Abs(z) < 5f)
-                    continue; // Que no aparezcan encima del jugador.
-                var barrel = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                barrel.name = $"Barrel_{i}";
-                barrel.transform.SetParent(parent, false);
-                barrel.transform.localPosition = new Vector3(x, 0.6f, z);
-                barrel.transform.localScale = new Vector3(0.9f, 0.6f, 0.9f);
-                barrel.GetComponent<Renderer>().sharedMaterial = wood;
-            }
-            return parent;
         }
 
         private static CharacterController BuildPlayer()

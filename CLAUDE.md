@@ -9,7 +9,7 @@ Guía para Claude (y cualquier agente) que trabaje en este repo. El usuario escr
 - WASD + salto (espacio), Esc pausa. Ataque melee automático (Tajo) cada 2,5 s.
 - 20 rondas de 1 minuto (`WaveConfig.roundDuration`), élite cada 5 rondas. Morir = game over, pasar la última = victoria.
 - Enemigos: melee, a distancia (proyectil) y kamikaze. Sueltan XP; al subir de nivel se pausa y se elige 1 de 3 upgrades (cada uno hasta nivel 5, máximo 5 upgrades distintos; el Tajo no cuenta).
-- Destructibles (barriles) que sueltan curación.
+- Barriles que aparecen cada cierto tiempo alrededor del jugador y sueltan curación, imán (atrae todas las gemas) o escudo (invulnerabilidad). La pasiva Suerte mejora las chances (`LootConfig`).
 
 ## Restricciones duras de la consigna
 
