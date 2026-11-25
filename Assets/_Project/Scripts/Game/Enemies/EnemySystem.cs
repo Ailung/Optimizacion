@@ -13,7 +13,8 @@ namespace Opti.Game.Enemies
 {
     /// <summary>
     /// Toda la lógica de enemigos en un solo sistema: movimiento, separación, altura del terreno,
-    /// ataques (delegados a IEnemyBehaviour), daño y muerte. Los enemigos no tienen MonoBehaviours.
+    /// ataques (delegados a IEnemyBehaviour), daño, muerte y respawn de los que quedan lejos.
+    /// Los enemigos no tienen MonoBehaviours.
     /// </summary>
     public sealed class EnemySystem : IUpdatable, IEnemySpawner, IEnemyRegistry, IEnemyActions
     {
@@ -21,6 +22,8 @@ namespace Opti.Game.Enemies
         private const float SeparationStrength = 4f;
         private const int GroundUpdateStride = 4;
         private const float GroundProbeHeight = 6f;
+        /// <summary>Margen mínimo entre el borde exterior del anillo de spawn y la distancia de reubicación.</summary>
+        private const float RecycleMargin = 2f;
 
         private readonly IPlayerTarget _player;
         private readonly IVfxService _vfx;
@@ -32,6 +35,7 @@ namespace Opti.Game.Enemies
         private readonly List<EnemyEntity> _active;
         private readonly List<EnemyEntity> _cellBuffer = new List<EnemyEntity>(64);
         private readonly List<EnemyEntity> _nearestBuffer = new List<EnemyEntity>(64);
+        private readonly Queue<EnemyEntity> _parked;
         private readonly SpatialGrid<EnemyEntity> _grid = new SpatialGrid<EnemyEntity>(2f);
         private int _frame;
         private int _alive;
@@ -44,6 +48,7 @@ namespace Opti.Game.Enemies
             _events = events;
             _waves = waves;
             _active = new List<EnemyEntity>(waves.maxAliveEnemies);
+            _parked = new Queue<EnemyEntity>(waves.maxAliveEnemies); // Capacidad fija: Enqueue no aloca.
 
             _behaviours[EnemyKind.Melee] = new MeleeBehaviour();
             _behaviours[EnemyKind.Ranged] = new RangedBehaviour();
@@ -52,6 +57,15 @@ namespace Opti.Game.Enemies
             var prewarm = Mathf.Max(8, waves.maxAliveEnemies / Mathf.Max(1, configs.Length));
             foreach (var config in configs)
             {
+                // Una config incompleta no tiene que tirar abajo toda la escena: se avisa una vez y ese tipo no aparece.
+                if (config == null || config.prefab == null)
+                {
+                    Debug.LogError(config == null
+                        ? "[Opti] GameConfig.enemies tiene un elemento vacío."
+                        : $"[Opti] {config.name} no tiene prefab asignado: ese tipo de enemigo no va a aparecer.", config);
+                    continue;
+                }
+
                 var captured = config;
                 _configs[config.kind] = config;
                 var pool = new ObjectPool<EnemyEntity>(
@@ -88,6 +102,7 @@ namespace Opti.Game.Enemies
             enemy.Elite = elite;
             enemy.AttackTimer = config.attackCooldown;
             enemy.Alive = true;
+            enemy.Parked = false;
             enemy.Position = position;
             enemy.GroundHeight = SampleGround(position, position.y);
             enemy.Position.y = enemy.GroundHeight;
@@ -108,12 +123,25 @@ namespace Opti.Game.Enemies
 
             var playerPosition = _player.Position;
             var halfExtents = _waves.arenaHalfExtents;
+            var recycle = _waves.recycle;
+            var recycleStride = Mathf.Max(1, recycle.checkStride);
+            var recycleDistance = Mathf.Max(recycle.distance, _waves.spawnDistance.y + RecycleMargin);
+            var recycleDistanceSqr = recycleDistance * recycleDistance;
+            var canRecycle = recycle.enabled && _player.IsAlive;
 
             for (var i = 0; i < _active.Count; i++)
             {
                 var enemy = _active[i];
-                if (!enemy.Alive)
+                if (!enemy.Alive || enemy.Parked)
                     continue;
+
+                // El chequeo se reparte entre frames igual que el raycast al piso.
+                if (canRecycle && (i + _frame) % recycleStride == 0
+                    && PlanarDistanceSqr(enemy.Position, playerPosition) > recycleDistanceSqr)
+                {
+                    Park(enemy);
+                    continue;
+                }
 
                 var velocity = _player.IsAlive
                     ? _behaviours[enemy.Config.kind].Tick(enemy, _player, this, deltaTime)
@@ -237,6 +265,36 @@ namespace Opti.Game.Enemies
             Kill(enemy, false);
         }
 
+        public bool TryRespawnParked()
+        {
+            if (_parked.Count == 0 || !_player.IsAlive)
+                return false;
+
+            var enemy = _parked.Dequeue();
+            var position = SpawnRing.SampleInArc(_player.Position, _player.Facing, _waves.recycle.aheadArcDegrees,
+                _waves.spawnDistance, _waves.arenaHalfExtents);
+            enemy.GroundHeight = SampleGround(position, position.y);
+            position.y = enemy.GroundHeight;
+            enemy.Position = position;
+            enemy.Parked = false;
+            enemy.Transform.position = position;
+            enemy.View.SetActive(true);
+            return true;
+        }
+
+        /// <summary>
+        /// Estaciona un enemigo que quedó demasiado lejos: se oculta y sale de la grilla, pero sigue vivo
+        /// y contando para el tope. Reaparece cuando el spawner llama a <see cref="TryRespawnParked"/>.
+        /// Es la misma instancia (sin pasar por el pool, sin Instantiate/Destroy) y conserva vida, élite
+        /// y experiencia.
+        /// </summary>
+        private void Park(EnemyEntity enemy)
+        {
+            enemy.Parked = true;
+            enemy.View.SetActive(false);
+            _parked.Enqueue(enemy);
+        }
+
         private void Kill(EnemyEntity enemy, bool byPlayer)
         {
             enemy.Alive = false;
@@ -306,7 +364,7 @@ namespace Opti.Game.Enemies
             for (var i = 0; i < _active.Count; i++)
             {
                 var enemy = _active[i];
-                if (enemy.Alive)
+                if (enemy.Alive && !enemy.Parked)
                     _grid.Insert(enemy, enemy.Position);
             }
         }

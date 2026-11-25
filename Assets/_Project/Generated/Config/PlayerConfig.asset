@@ -19,3 +19,9 @@ MonoBehaviour:
   pickupRadius: 3
   invulnerability: 0.35
   radius: 0.5
+  damageFeedback:
+    flashColor: {r: 1, g: 0.15, b: 0.15, a: 1}
+    flashDuration: 0.15
+    blinkInterval: 0.06
+    cameraShake: 0.25
+    shakeDuration: 0.2

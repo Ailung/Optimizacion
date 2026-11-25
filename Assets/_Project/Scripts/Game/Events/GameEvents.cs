@@ -96,7 +96,16 @@ namespace Opti.Game.Events
     public struct PickupCollected
     {
         public Vector3 Position;
+        public PickupKind Kind;
+        /// <summary>Atajo de <c>Kind == PickupKind.Heal</c>, lo usa el audio.</summary>
         public bool Heal;
+    }
+
+    /// <summary>El escudo de invulnerabilidad empezó (Active) o se terminó.</summary>
+    public struct PlayerShieldChanged
+    {
+        public bool Active;
+        public float Duration;
     }
 }
 

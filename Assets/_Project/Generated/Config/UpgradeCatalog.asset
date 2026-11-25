@@ -24,6 +24,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e414baf185a274b44b144df0dbde7ac7, type: 2}
   - {fileID: 11400000, guid: 7ef0957cad0e52a4cba42130d3126755, type: 2}
   - {fileID: 11400000, guid: 3772186dfd1363c4a8ce261f842b3a8d, type: 2}
+  - {fileID: 11400000, guid: b0eb1e55ac39b9a43a490b0e44f4e724, type: 2}
   maxUpgrades: 5
   maxLevel: 5
   optionsPerLevelUp: 3

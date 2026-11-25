@@ -13,7 +13,5 @@ namespace Opti.Bootstrap
         public CharacterController player;
         public Camera camera;
         public UIDocument ui;
-        [Tooltip("Los hijos de este objeto son los destructibles del mapa.")]
-        public Transform destructibles;
     }
 }
