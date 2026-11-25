@@ -203,8 +203,14 @@ namespace Opti.Editor
                 // Un par de props arriba, contra el borde norte, para que la plataforma se lea como lugar especial.
                 for (var p = 0; p < 2; p++)
                 {
-                    var offset = new Vector3((p == 0 ? -1f : 1f) * 2.2f, PlatformHeight, Tile - 1.2f);
-                    StripColliders(Place(Pick(PlatformProps, random), group, (float)random.NextDouble() * 360f, center + offset, Anchor.Bottom));
+                    var prop = Place(Pick(PlatformProps, random), group, (float)random.NextDouble() * 360f,
+                        center + Vector3.up * PlatformHeight, Anchor.Bottom);
+                    if (prop == null)
+                        continue;
+                    // Igual que en las paredes: se corre según los bounds ya rotados para no pasarse del borde.
+                    var extents = WorldBounds(prop).extents;
+                    prop.transform.position += new Vector3((p == 0 ? -1f : 1f) * 2f, 0f, Tile - 0.2f - extents.z);
+                    StripColliders(prop);
                 }
             }
         }
