@@ -12,13 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fb856080b5f623849b8972a0c5149c42, type: 3}
   m_Name: Enemy_Kamikaze
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.EnemyConfig
-  kind: 0
-  prefab: {fileID: 0}
-  maxHealth: 10
-  moveSpeed: 3
-  damage: 5
-  attackRange: 1.2
-  attackCooldown: 1
-  experience: 1
-  special: 8
-  radius: 0.5
+  kind: 2
+  prefab: {fileID: 5876521880292759258, guid: 3e2d01af775bdfc4a80843d7cfcc0979, type: 3}
+  maxHealth: 5
+  moveSpeed: 6.5
+  damage: 20
+  attackRange: 0.8
+  attackCooldown: 0
+  experience: 2
+  special: 2.5
+  radius: 0.4

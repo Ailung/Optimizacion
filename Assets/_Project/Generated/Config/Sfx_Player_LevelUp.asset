@@ -21,4 +21,4 @@ MonoBehaviour:
   importance: 95
   maxInstances: 1
   minInterval: 0.2
-  playDuringPause: 0
+  playDuringPause: 1

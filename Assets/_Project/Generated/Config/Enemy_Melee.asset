@@ -13,12 +13,12 @@ MonoBehaviour:
   m_Name: Enemy_Melee
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.EnemyConfig
   kind: 0
-  prefab: {fileID: 0}
+  prefab: {fileID: 6651706518359051779, guid: 501485c09af371742a81cd4e9d03c2ad, type: 3}
   maxHealth: 10
   moveSpeed: 3
-  damage: 5
-  attackRange: 1.2
+  damage: 8
+  attackRange: 0.6
   attackCooldown: 1
   experience: 1
-  special: 8
+  special: 0
   radius: 0.5
