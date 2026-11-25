@@ -27,7 +27,8 @@ namespace Opti.Editor
         private static readonly System.Collections.Generic.Dictionary<string, GameObject> Cache =
             new System.Collections.Generic.Dictionary<string, GameObject>();
 
-        private static readonly string[] FloorTiles = { "P_MOD_Floor_01_O_straight_med", "P_MOD_Floor_01_O_straight_med_2" };
+        // Ojo: "straight_med_2" usa la misma malla pero con el material de pila de huesos, no sirve de piso.
+        private static readonly string[] FloorTiles = { "P_MOD_Floor_01_O_straight_med" };
         private const string Wall = "P_MOD_Wall_01_M_straight_med";
         private const string Column = "P_MOD_Column_01_med";
         private const string PlatformBlock = "P_MOD_Base_01_straight_small";
