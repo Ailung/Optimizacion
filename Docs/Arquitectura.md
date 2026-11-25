@@ -29,7 +29,7 @@ Assets/_Project/
     Game/Audio/             Efectos con voces en pool, música, ambiente y traductores de eventos a sonidos
     Game/Player/            PlayerSystem (WASD + salto, vida) y PlayerStats
     Game/Enemies/           EnemySystem + IEnemyBehaviour (Melee, Ranged, Kamikaze)
-    Game/Spatial/           SpatialGrid: consultas por radio en O(vecinos)
+    Game/Spatial/           SpatialGrid: consultas por radio en O(vecinos); NavigationField: alturas y flow field de enemigos
     Game/Combat/            CombatService (golpes en área/cono) y DestructibleSystem
     Game/Projectiles/       ProjectileSystem (jugador y enemigos)
     Game/Weapons/           WeaponSystem + armas: Tajo (melee), Cuchillos, Orbes, Rayo

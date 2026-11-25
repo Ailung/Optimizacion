@@ -2,15 +2,18 @@ using Opti.Game.Config;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Opti.Editor
 {
     /// <summary>
-    /// Arma la arena con los modelos del Fantastic Dungeon Pack siguiendo la misma estructura que el mapa placeholder:
-    /// piso, cuatro paredes en el borde y cinco plataformas elevadas con escaleras en su lado sur.
+    /// Arma el mapa "Santuario central" (opción B del plan) con los modelos del Fantastic Dungeon Pack:
+    /// una plataforma de 16 x 16 m a 2 m de altura en el centro con cuatro escaleras, un anillo de barandas a ±16 m
+    /// con huecos frente a cada escalera, grupos de columnas en las esquinas, paredes con columnas en el borde,
+    /// decoración y la iluminación (braseros en tiempo real, antorchas baked, light probes y reflection probe).
     /// Se usa desde "Opti > Crear escena de prueba" (si el pack está importado) y desde
     /// "Opti > Mapa > Reconstruir mapa dungeon", que reemplaza solo el objeto "Arena" de la escena abierta.
-    /// Todo es estático y usa los colliders del pack: el static batching del build junta el mapa en pocos draw calls.
+    /// La geometría es estática: el static batching del build la junta en pocos draw calls y el lightmap la ilumina.
     /// </summary>
     internal static class DungeonArenaBuilder
     {
@@ -22,7 +25,21 @@ namespace Opti.Editor
         private const float Tile = 4f;
         /// <summary>Altura de los bloques Base "small" (y de la escalera straight_3, que baja 2 m).</summary>
         private const float PlatformHeight = 2f;
+        /// <summary>Media plataforma central: 16 x 16 m (4 x 4 bloques).</summary>
+        private const float SanctuaryHalf = 8f;
+        /// <summary>El anillo de barandas va a ±16 m del centro.</summary>
+        private const float RingHalf = 16f;
+        /// <summary>Medio hueco del anillo frente a cada escalera: 8 m de paso (dos tramos de baranda de 4 m).</summary>
+        private const float RingGapHalf = 4f;
+        /// <summary>Centro de los grupos de columnas de las esquinas.</summary>
+        private const float CornerCluster = 28f;
         private const int Seed = 1234;
+
+        /// <summary>Capa de la decoración chica: la cámara la corta por distancia (LevelConfig.decorLayer).</summary>
+        public const int DecorLayer = 8;
+
+        /// <summary>El jugador arranca arriba del santuario.</summary>
+        public static readonly Vector3 PlayerSpawn = new Vector3(0f, PlatformHeight + 0.1f, 0f);
 
         private static readonly System.Collections.Generic.Dictionary<string, GameObject> Cache =
             new System.Collections.Generic.Dictionary<string, GameObject>();
@@ -33,6 +50,11 @@ namespace Opti.Editor
         private const string Column = "P_MOD_Column_01_med";
         private const string PlatformBlock = "P_MOD_Base_01_straight_small";
         private const string Stairs = "P_MOD_Stairs_01_E_straight_3";
+        private const string Railing = "P_MOD_Railing_01_straight";
+        private const string RailingPost = "P_MOD_Railing_01_column";
+        private const string Brazier = "P_PROP_brazier_dungeon_01";
+        private const string BrazierFire = "P_FX_fire_v2_dungeon";
+        private const string Torch = "P_PROP_torch_standing_dungeon";
 
         /// <summary>Props sin luces ni partículas, para decorar el borde sin sumar costo de iluminación.</summary>
         private static readonly string[] WallProps =
@@ -45,17 +67,17 @@ namespace Opti.Editor
             "P_PROP_dirtpile_dungeon_01", "COMP_PROP_skeleton_dungeon_01"
         };
 
-        private static readonly string[] PlatformProps =
+        /// <summary>Tesoro del santuario: lo que el jugador defiende arriba de la plataforma.</summary>
+        private static readonly string[] SanctuaryProps =
         {
             "P_PROP_chest_dungeon_01", "P_PROP_goldpile_dungeon_01", "P_PROP_box_dungeon_01", "P_PROP_box_dungeon_05",
             "COMP_PROP_skeleton_skull_dungeon"
         };
 
-        /// <summary>Mismas posiciones que las plataformas del mapa placeholder.</summary>
-        private static readonly Vector3[] Platforms =
+        /// <summary>Escombros al pie de los grupos de columnas de las esquinas.</summary>
+        private static readonly string[] RubbleProps =
         {
-            new Vector3(-18f, 0f, 14f), new Vector3(18f, 0f, 16f), new Vector3(-16f, 0f, -18f),
-            new Vector3(20f, 0f, -14f), new Vector3(0f, 0f, 24f)
+            "P_PROP_debris_stones_dungeon_01", "P_PROP_debris_stones_dungeon_03", "P_PROP_skeleton_bonepile_dungeon_01"
         };
 
         /// <summary>Barril del pack que se usa como objeto rompible que suelta power-ups.</summary>
@@ -92,18 +114,23 @@ namespace Opti.Editor
             }
 
             var scene = EditorSceneManager.GetActiveScene();
-            Vector2? halfExtents = null;
+            Bootstrap.Bootstrap bootstrap = null;
+            GameConfig config = null;
+            Light sun = null;
             foreach (var root in scene.GetRootGameObjects())
             {
-                var bootstrap = root.GetComponent<Bootstrap.Bootstrap>();
-                if (bootstrap == null)
+                var light = root.GetComponent<Light>();
+                if (light != null && light.type == LightType.Directional)
+                    sun = light;
+
+                var candidate = root.GetComponent<Bootstrap.Bootstrap>();
+                if (candidate == null)
                     continue;
-                var config = new SerializedObject(bootstrap).FindProperty("references.config").objectReferenceValue as GameConfig;
-                if (config != null && config.waves != null)
-                    halfExtents = config.waves.arenaHalfExtents;
+                bootstrap = candidate;
+                config = new SerializedObject(candidate).FindProperty("references.config").objectReferenceValue as GameConfig;
             }
 
-            if (halfExtents == null)
+            if (bootstrap == null || config == null || config.waves == null)
             {
                 EditorUtility.DisplayDialog("Opti", "La escena abierta no tiene un Bootstrap con GameConfig y WaveConfig asignados.", "OK");
                 return;
@@ -113,13 +140,32 @@ namespace Opti.Editor
                 if (root.name == ArenaName)
                     Undo.DestroyObjectImmediate(root);
 
-            var arena = Build(halfExtents.Value);
+            var arena = Build(config.waves.arenaHalfExtents);
             Undo.RegisterCreatedObjectUndo(arena, "Reconstruir mapa dungeon");
+
+            // El Bootstrap necesita las luces nuevas para el parpadeo, y el jugador ya no puede quedar adentro de la plataforma.
+            var serialized = new SerializedObject(bootstrap);
+            Undo.RecordObject(bootstrap, "Reconstruir mapa dungeon");
+            AssignLights(serialized.FindProperty("references.flickerLights"), CollectFlickerLights(arena));
+            serialized.ApplyModifiedProperties();
+            if (serialized.FindProperty("references.level").objectReferenceValue == null)
+                Debug.LogWarning("[Opti] El Bootstrap no tiene LevelConfig: sin él no hay flow field ni parpadeo. Crealo con Create > Opti > Level Config.");
+
+            var player = serialized.FindProperty("references.player").objectReferenceValue as CharacterController;
+            if (player != null)
+            {
+                Undo.RecordObject(player.transform, "Reconstruir mapa dungeon");
+                player.transform.position = PlayerSpawn;
+            }
+
+            if (sun != null)
+                SanctuaryLighting.ConfigureScene(sun);
+
             EditorSceneManager.MarkSceneDirty(scene);
-            Debug.Log("[Opti] Mapa dungeon reconstruido. Guardá la escena para conservarlo.");
+            Debug.Log("[Opti] Mapa dungeon reconstruido. Guardá la escena y corré Opti > Mapa > Bakear luces y oclusión.");
         }
 
-        /// <summary>Crea el objeto "Arena" con piso, paredes, plataformas, escaleras y props. Devuelve la raíz.</summary>
+        /// <summary>Crea el objeto "Arena" con el santuario, el borde, la decoración y la iluminación. Devuelve la raíz.</summary>
         public static GameObject Build(Vector2 halfExtents)
         {
             var random = new System.Random(Seed);
@@ -133,10 +179,32 @@ namespace Opti.Editor
 
             BuildFloor(Group("Floor", parent), tilesX, tilesZ, half, random);
             BuildWalls(Group("Walls", parent), tilesX, tilesZ, half);
-            BuildPlatforms(Group("Platforms", parent), random);
+            BuildSanctuary(Group("Sanctuary", parent), random);
+            BuildRailingRing(Group("Railings", parent));
+            BuildCornerClusters(Group("CornerColumns", parent), random);
             BuildWallProps(Group("Props", parent), half, random);
+            BuildTorches(Group("Torches", parent), half);
             AddSafetyGround(parent, half);
+            SanctuaryLighting.AddProbes(Group("Probes", parent), halfExtents, SanctuaryHalf, PlatformHeight);
             return arena;
+        }
+
+        /// <summary>Luces en tiempo real del mapa (las de los braseros): son las que parpadean desde LightFlickerSystem.</summary>
+        public static Light[] CollectFlickerLights(GameObject arena)
+        {
+            var result = new System.Collections.Generic.List<Light>();
+            foreach (var light in arena.GetComponentsInChildren<Light>())
+                if (light.type == LightType.Point && light.lightmapBakeType == LightmapBakeType.Realtime)
+                    result.Add(light);
+            return result.ToArray();
+        }
+
+        /// <summary>Carga un array de luces en la propiedad serializada SceneReferences.flickerLights.</summary>
+        public static void AssignLights(SerializedProperty property, Light[] lights)
+        {
+            property.arraySize = lights.Length;
+            for (var i = 0; i < lights.Length; i++)
+                property.GetArrayElementAtIndex(i).objectReferenceValue = lights[i];
         }
 
         // ---------------------------------------------------------------- partes
@@ -157,16 +225,13 @@ namespace Opti.Editor
                 tile.name = $"Floor_{x}_{z}";
                 // El GroundCollider de seguridad ya cubre todo el piso: 400 MeshColliders más serían redundantes.
                 StripColliders(tile);
+                // El piso es plano y no tapa nada: no sirve como oclusor, solo como oclusionado.
+                RemoveStaticFlags(tile, StaticEditorFlags.OccluderStatic);
             }
         }
 
         private static bool UnderPlatform(Vector3 point)
-        {
-            foreach (var platform in Platforms)
-                if (Mathf.Abs(point.x - platform.x) < Tile && Mathf.Abs(point.z - platform.z) < Tile)
-                    return true;
-            return false;
-        }
+            => Mathf.Abs(point.x) < SanctuaryHalf && Mathf.Abs(point.z) < SanctuaryHalf;
 
         private static void BuildWalls(Transform parent, int tilesX, int tilesZ, Vector2 half)
         {
@@ -201,39 +266,132 @@ namespace Opti.Editor
         }
 
         /// <summary>
-        /// Cada plataforma es un cuadrado de 8 x 8 m (2 x 2 bloques Base de 2 m de alto) con una escalera de 4 m
-        /// de ancho en el lado sur, como la rampa del placeholder.
+        /// Plataforma central de 16 x 16 m (4 x 4 bloques Base de 2 m) con una escalera de 4 m de ancho en el centro de
+        /// cada lado, un brasero con fuego y luz en tiempo real en cada esquina y el tesoro en el medio.
         /// </summary>
-        private static void BuildPlatforms(Transform parent, System.Random random)
+        private static void BuildSanctuary(Transform parent, System.Random random)
         {
-            for (var i = 0; i < Platforms.Length; i++)
+            for (var bx = 0; bx < 4; bx++)
+            for (var bz = 0; bz < 4; bz++)
             {
-                var group = Group($"Platform_{i}", parent);
-                var center = Platforms[i];
-                for (var bx = -1; bx <= 1; bx += 2)
-                for (var bz = -1; bz <= 1; bz += 2)
-                {
-                    var blockCenter = center + new Vector3(bx * Tile * 0.5f, 0f, bz * Tile * 0.5f);
-                    Place(PlatformBlock, group, 0f, blockCenter, Anchor.Bottom);
-                    // Los bloques Base del pack son solo las 4 caras laterales (sin tapa): se cubren con una baldosa.
-                    // Va sin collider porque el BoxCollider del bloque ya llega a esa altura.
-                    StripColliders(Place(FloorTiles[0], group, 90f * random.Next(4), blockCenter + Vector3.up * PlatformHeight, Anchor.Top));
-                }
+                var blockCenter = new Vector3(-SanctuaryHalf + (bx + 0.5f) * Tile, 0f, -SanctuaryHalf + (bz + 0.5f) * Tile);
+                Place(PlatformBlock, parent, 0f, blockCenter, Anchor.Bottom);
+                // Los bloques Base del pack son solo las 4 caras laterales (sin tapa): se cubren con una baldosa.
+                // Va sin collider porque el BoxCollider del bloque ya llega a esa altura.
+                var cap = Place(FloorTiles[0], parent, 90f * random.Next(4), blockCenter + Vector3.up * PlatformHeight, Anchor.Top);
+                StripColliders(cap);
+                RemoveStaticFlags(cap, StaticEditorFlags.OccluderStatic);
+            }
 
-                PlaceStairs(group, center + new Vector3(0f, 0f, -Tile), Vector3.forward);
+            PlaceStairs(parent, new Vector3(0f, 0f, -SanctuaryHalf), Vector3.forward);
+            PlaceStairs(parent, new Vector3(0f, 0f, SanctuaryHalf), Vector3.back);
+            PlaceStairs(parent, new Vector3(SanctuaryHalf, 0f, 0f), Vector3.left);
+            PlaceStairs(parent, new Vector3(-SanctuaryHalf, 0f, 0f), Vector3.right);
 
-                // Un par de props arriba, contra el borde norte, para que la plataforma se lea como lugar especial.
-                for (var p = 0; p < 2; p++)
+            // Braseros en las 4 esquinas, a 1,5 m del borde: son las únicas luces dinámicas del mapa.
+            const float inset = SanctuaryHalf - 1.5f;
+            for (var sx = -1; sx <= 1; sx += 2)
+            for (var sz = -1; sz <= 1; sz += 2)
+                PlaceBrazier(parent, new Vector3(sx * inset, PlatformHeight, sz * inset));
+
+            // El tesoro en el centro, separado para que no tape al jugador que arranca ahí.
+            var treasure = new[] { new Vector3(-2.5f, 0f, 2.5f), new Vector3(2.5f, 0f, 2.5f), new Vector3(0f, 0f, 4f) };
+            foreach (var offset in treasure)
+                PlaceDecor(Pick(SanctuaryProps, random), parent, (float)random.NextDouble() * 360f,
+                    offset + Vector3.up * PlatformHeight);
+        }
+
+        /// <summary>
+        /// Brasero del pack (sin luz propia) con el fuego de partículas encima y una luz puntual en tiempo real:
+        /// sin sombras (con 4 luces que se mueven, las sombras dinámicas costarían 4 shadow maps más) y con el
+        /// parpadeo a cargo de LightFlickerSystem, no de un Animator.
+        /// </summary>
+        private static void PlaceBrazier(Transform parent, Vector3 position)
+        {
+            var brazier = Place(Brazier, parent, 0f, position, Anchor.Bottom);
+            if (brazier == null)
+                return;
+            var top = WorldBounds(brazier).max.y;
+
+            var fire = Load(BrazierFire);
+            if (fire != null)
+            {
+                var fx = (GameObject)PrefabUtility.InstantiatePrefab(fire, brazier.transform);
+                fx.transform.position = new Vector3(position.x, top, position.z);
+                RemoveStaticFlags(fx, (StaticEditorFlags)~0);
+            }
+
+            var lightObject = new GameObject("BrazierLight");
+            lightObject.transform.SetParent(brazier.transform, false);
+            lightObject.transform.position = new Vector3(position.x, top + 0.6f, position.z);
+            var light = lightObject.AddComponent<Light>();
+            light.type = LightType.Point;
+            light.lightmapBakeType = LightmapBakeType.Realtime;
+            light.shadows = LightShadows.None;
+            light.color = new Color(1f, 0.6f, 0.25f);
+            light.intensity = 3f;
+            light.range = 9f;
+        }
+
+        /// <summary>
+        /// Anillo de barandas a ±16 m (1,25 m de alto: el jugador la salta, los enemigos la rodean) con un hueco de 8 m
+        /// frente a cada escalera. Postes en las esquinas y en los bordes de cada hueco para tapar las uniones.
+        /// Conservan su collider: el jugador choca contra ellas y el flow field las mide como bloqueadas.
+        /// </summary>
+        private static void BuildRailingRing(Transform parent)
+        {
+            for (var side = 0; side < 4; side++)
+            {
+                var alongX = side < 2;
+                var sign = side % 2 == 0 ? 1f : -1f;
+                for (var along = -RingHalf + Tile * 0.5f; along < RingHalf; along += Tile)
                 {
-                    var prop = Place(Pick(PlatformProps, random), group, (float)random.NextDouble() * 360f,
-                        center + Vector3.up * PlatformHeight, Anchor.Bottom);
-                    if (prop == null)
+                    if (Mathf.Abs(along) < RingGapHalf)
                         continue;
-                    // Igual que en las paredes: se corre según los bounds ya rotados para no pasarse del borde.
-                    var extents = WorldBounds(prop).extents;
-                    prop.transform.position += new Vector3((p == 0 ? -1f : 1f) * 2f, 0f, Tile - 0.2f - extents.z);
-                    StripColliders(prop);
+                    var position = alongX ? new Vector3(along, 0f, sign * RingHalf) : new Vector3(sign * RingHalf, 0f, along);
+                    PlaceAlong(Railing, parent, alongX, position);
                 }
+
+                foreach (var post in new[] { -RingGapHalf, RingGapHalf })
+                {
+                    var position = alongX ? new Vector3(post, 0f, sign * RingHalf) : new Vector3(sign * RingHalf, 0f, post);
+                    Place(RailingPost, parent, 0f, position, Anchor.Bottom);
+                }
+            }
+
+            for (var sx = -1; sx <= 1; sx += 2)
+            for (var sz = -1; sz <= 1; sz += 2)
+                Place(RailingPost, parent, 0f, new Vector3(sx * RingHalf, 0f, sz * RingHalf), Anchor.Bottom);
+        }
+
+        /// <summary>
+        /// Coloca una pieza larga (baranda) con su lado largo sobre X o sobre Z. El eje largo se mide con los bounds
+        /// en lugar de suponerlo, porque Unity da vuelta ejes al importar los FBX del pack.
+        /// </summary>
+        private static void PlaceAlong(string prefabName, Transform parent, bool alongX, Vector3 position)
+        {
+            var piece = Place(prefabName, parent, alongX ? 0f : 90f, position, Anchor.Bottom);
+            if (piece == null)
+                return;
+            var size = WorldBounds(piece).size;
+            if (alongX == size.x >= size.z)
+                return;
+            Object.DestroyImmediate(piece);
+            Place(prefabName, parent, alongX ? 90f : 0f, position, Anchor.Bottom);
+        }
+
+        /// <summary>Tres columnas en L con escombros en cada esquina del área de juego: obstáculos para rodear.</summary>
+        private static void BuildCornerClusters(Transform parent, System.Random random)
+        {
+            for (var sx = -1; sx <= 1; sx += 2)
+            for (var sz = -1; sz <= 1; sz += 2)
+            {
+                var center = new Vector3(sx * CornerCluster, 0f, sz * CornerCluster);
+                // La L abre hacia el centro del mapa: una columna en la esquina y dos hacia los lados.
+                Place(Column, parent, 0f, center + new Vector3(sx * 1.5f, 0f, sz * 1.5f), Anchor.Bottom);
+                Place(Column, parent, 0f, center + new Vector3(-sx * 1.5f, 0f, sz * 1.5f), Anchor.Bottom);
+                Place(Column, parent, 0f, center + new Vector3(sx * 1.5f, 0f, -sz * 1.5f), Anchor.Bottom);
+                PlaceDecor(Pick(RubbleProps, random), parent, (float)random.NextDouble() * 360f, center);
             }
         }
 
@@ -256,7 +414,7 @@ namespace Opti.Editor
                 for (var i = 0; i < slots; i++)
                 {
                     var slotCenter = -length + (i + 0.5f) * span;
-                    var prop = Place(Pick(WallProps, random), parent, (float)random.NextDouble() * 360f, Vector3.zero, Anchor.Bottom);
+                    var prop = PlaceDecor(Pick(WallProps, random), parent, (float)random.NextDouble() * 360f, Vector3.zero);
                     if (prop == null)
                         continue;
 
@@ -276,9 +434,42 @@ namespace Opti.Editor
                         default: position = new Vector3(-across, 0f, along); break;
                     }
 
-                    // Place dejó el centro de los bounds en el origen: alcanza con mover la instancia.
+                    // PlaceDecor dejó el centro de los bounds en el origen: alcanza con mover la instancia.
                     prop.transform.position += position;
-                    StripColliders(prop);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Ocho antorchas de pie contra las paredes (dos por lado). Su luz pasa a Baked: ilumina el lightmap y las
+        /// light probes y en runtime no cuesta nada. Se quita el Animator que anima la intensidad (en una luz baked no
+        /// hace nada y sería un componente más por frame); el fuego de partículas queda.
+        /// </summary>
+        private static void BuildTorches(Transform parent, Vector2 half)
+        {
+            const float fromWall = 1.2f;
+            for (var side = 0; side < 4; side++)
+            {
+                var alongX = side < 2;
+                var sign = side % 2 == 0 ? 1f : -1f;
+                var across = sign * ((alongX ? half.y : half.x) - fromWall);
+                foreach (var along in new[] { -Tile * 3f, Tile * 3f })
+                {
+                    // Entre dos columnas (van cada 8 m), para no chocar con ellas.
+                    var position = alongX ? new Vector3(along, 0f, across) : new Vector3(across, 0f, along);
+                    var torch = Place(Torch, parent, 0f, position, Anchor.Bottom);
+                    if (torch == null)
+                        continue;
+                    PrefabUtility.UnpackPrefabInstance(torch, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                    foreach (var animator in torch.GetComponentsInChildren<Animator>())
+                        Object.DestroyImmediate(animator);
+                    foreach (var light in torch.GetComponentsInChildren<Light>())
+                    {
+                        light.lightmapBakeType = LightmapBakeType.Baked;
+                        light.shadows = LightShadows.Soft; // Las sombras baked son gratis en runtime.
+                        light.intensity = 2.5f;
+                        light.range = 8f;
+                    }
                 }
             }
         }
@@ -295,6 +486,40 @@ namespace Opti.Editor
             var box = ground.AddComponent<BoxCollider>();
             box.size = new Vector3(half.x * 2f, 1f, half.y * 2f);
             GameObjectUtility.SetStaticEditorFlags(ground, StaticEditorFlags.BatchingStatic);
+        }
+
+        /// <summary>
+        /// Coloca un prop de decoración: sin colliders (los enemigos no los esquivan y no tienen que trabar al jugador),
+        /// en la capa Decor (la cámara la corta por distancia), sin sombras (son chicos: su sombra casi no se ve y
+        /// cada caster suma draw calls al shadow map), iluminado por light probes en lugar de ocupar lightmap y sin
+        /// flag de oclusor (un prop chico no tapa nada).
+        /// </summary>
+        private static GameObject PlaceDecor(string prefabName, Transform parent, float yaw, Vector3 position)
+        {
+            var prop = Place(prefabName, parent, yaw, position, Anchor.Bottom);
+            if (prop == null)
+                return null;
+            StripColliders(prop);
+            RemoveStaticFlags(prop, StaticEditorFlags.OccluderStatic);
+            foreach (var child in prop.GetComponentsInChildren<Transform>())
+                child.gameObject.layer = DecorLayer;
+            foreach (var renderer in prop.GetComponentsInChildren<MeshRenderer>())
+            {
+                renderer.shadowCastingMode = ShadowCastingMode.Off;
+                renderer.receiveGI = ReceiveGI.LightProbes;
+            }
+            return prop;
+        }
+
+        private static void RemoveStaticFlags(GameObject instance, StaticEditorFlags flags)
+        {
+            if (instance == null)
+                return;
+            foreach (var child in instance.GetComponentsInChildren<Transform>())
+            {
+                var current = GameObjectUtility.GetStaticEditorFlags(child.gameObject);
+                GameObjectUtility.SetStaticEditorFlags(child.gameObject, current & ~flags);
+            }
         }
 
         // ---------------------------------------------------------------- colocación

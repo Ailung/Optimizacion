@@ -81,11 +81,12 @@ Se usan pools para enemigos, proyectiles (los del jugador y los enemigos), gemas
 ## 7. Recorrido de un frame típico
 
 1. **PlayerSystem** lee WASD y espacio, y mueve el `CharacterController`.
-2. **RoundSystem** descuenta el tiempo de la ronda y spawnea enemigos según las curvas de dificultad. Si se terminó el tiempo, pasa a la ronda siguiente o declara la victoria.
+2. **NavigationField** (4 veces por segundo) recalcula el flow field si el jugador cambió de celda. **RoundSystem** descuenta el tiempo de la ronda y spawnea enemigos según las curvas de dificultad. Si se terminó el tiempo, pasa a la ronda siguiente o declara la victoria.
 3. **EnemySystem**:
    - para cada enemigo, le pregunta a su comportamiento (`MeleeBehaviour`, `RangedBehaviour` o `KamikazeBehaviour`) hacia dónde moverse y si ataca;
+   - si la recta hasta el jugador está bloqueada (baranda, columnas, la plataforma vista desde abajo), cambia esa dirección por la del **flow field** de `NavigationField`, que lleva por los huecos del anillo y las escaleras;
    - les suma una fuerza de separación para que no se encimen;
-   - cada 4 frames les ajusta la altura con un raycast al piso (repartido entre enemigos para que no sean cientos de raycasts por frame);
+   - frena los pasos inválidos (más de 0,6 m de desnivel) deslizándolos contra el borde, y les da la altura del piso leyendo la grilla de alturas (sin `LevelConfig`, vuelve al raycast al piso cada 4 frames);
    - reconstruye la **grilla espacial**.
 4. **ProjectileSystem** mueve las balas y, consultando la grilla, chequea si tocaron algo.
 5. **WeaponSystem** descuenta el cooldown de cada arma, y las que están listas disparan.
@@ -149,7 +150,7 @@ El audio funciona igual que el resto: **los sistemas de gameplay no saben que ex
 
 ## 13. La herramienta de editor
 
-`Editor/PlaceholderSceneBuilder.cs` agrega el menú **Opti > Crear escena de prueba**, que genera todo lo necesario para jugar: mapa con plataformas y rampas, barriles, jugador, luces con sombras, prefabs de enemigos, proyectiles y partículas, todas las configs y la UI, y lo conecta al Bootstrap. `PlaceholderAudioBuilder` sintetiza sonidos y temas placeholder (WAV en `Generated/Audio`) y arma el `AudioConfig` con sus `SoundCue`. `DungeonArenaBuilder` arma el mismo mapa (piso, paredes, cinco plataformas con escaleras) con los modelos del Fantastic Dungeon Pack cuando está importado; también tiene el menú **Opti > Mapa > Reconstruir mapa dungeon** para cambiar solo el mapa de la escena abierta.
+`Editor/PlaceholderSceneBuilder.cs` agrega el menú **Opti > Crear escena de prueba**, que genera todo lo necesario para jugar: mapa con plataformas y rampas, barriles, jugador, luces con sombras, prefabs de enemigos, proyectiles y partículas, todas las configs y la UI, y lo conecta al Bootstrap. `PlaceholderAudioBuilder` sintetiza sonidos y temas placeholder (WAV en `Generated/Audio`) y arma el `AudioConfig` con sus `SoundCue`. `DungeonArenaBuilder` arma el mapa **Santuario central** con los modelos del Fantastic Dungeon Pack cuando está importado: plataforma de 16 × 16 m a 2 m con cuatro escaleras y braseros, anillo de barandas a ±16 m con huecos frente a las escaleras, columnas en las esquinas, paredes, antorchas y decoración. También tiene el menú **Opti > Mapa > Reconstruir mapa dungeon** para cambiar solo el mapa de la escena abierta. `SanctuaryLighting` configura el bake (sol Mixed con Shadowmask, GI y AO baked, light probes y reflection probe) y agrega el menú **Opti > Mapa > Bakear luces y oclusión**.
 
 Para agregar **solo el audio** a la escena que ya tenés, sin regenerar nada, está el menú **Opti > Audio > Agregar sonidos de prueba**. Crea los mismos sonidos en `Assets/_Project/Audio/Placeholder` y los conecta a tu `GameConfig`.
 
