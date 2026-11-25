@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d3a050f0e42ae46458404f8e083f264d, type: 3}
   m_Name: Passive_AttackSpeed
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.PassiveConfig
-  kind: 2
-  displayName: Furia
-  description: +12% velocidad de ataque.
-  valuePerLevel: 0.12
+  kind: 0
+  displayName: Pasiva
+  description: 
+  valuePerLevel: 0.1

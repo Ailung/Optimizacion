@@ -12,13 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 30881126b20c70d4d94d68902331a2be, type: 3}
   m_Name: Weapon_Lightning
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.WeaponConfig
-  kind: 3
-  displayName: Rayo
-  description: Rayos sobre enemigos cercanos.
+  kind: 0
+  displayName: Arma
+  description: 
   projectilePrefab: {fileID: 0}
-  damage: 20
-  cooldown: 3
-  range: 14
-  speed: 0
-  count: 2
+  damage: 10
+  cooldown: 1
+  range: 2
+  speed: 14
+  count: 1
   damagePerLevel: 0.25

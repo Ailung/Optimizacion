@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: Passive_MoveSpeed
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.PassiveConfig
   kind: 0
-  displayName: Botas
-  description: +10% velocidad de movimiento.
+  displayName: Pasiva
+  description: 
   valuePerLevel: 0.1

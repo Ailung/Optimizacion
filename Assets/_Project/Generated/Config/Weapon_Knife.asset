@@ -12,13 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 30881126b20c70d4d94d68902331a2be, type: 3}
   m_Name: Weapon_Knife
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.WeaponConfig
-  kind: 1
-  displayName: Cuchillos
-  description: "Lanza cuchillos al enemigo m\xE1s cercano."
-  projectilePrefab: {fileID: 506623225320518806, guid: 88b4d1847c95e964095d0b4dd56f776a, type: 3}
-  damage: 8
-  cooldown: 1.2
-  range: 0
-  speed: 18
+  kind: 0
+  displayName: Arma
+  description: 
+  projectilePrefab: {fileID: 0}
+  damage: 10
+  cooldown: 1
+  range: 2
+  speed: 14
   count: 1
   damagePerLevel: 0.25
