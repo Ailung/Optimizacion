@@ -15,8 +15,8 @@ MonoBehaviour:
   clips:
   - {fileID: 8300000, guid: 52761f67b2837fe449130cd065e44fe0, type: 3}
   channel: 0
-  volume: 1
-  pitchRange: {x: 0.95, y: 1.05}
+  volume: 0.5
+  pitchRange: {x: 0.95, y: 1.2}
   spatialBlend: 0
   importance: 30
   maxInstances: 3

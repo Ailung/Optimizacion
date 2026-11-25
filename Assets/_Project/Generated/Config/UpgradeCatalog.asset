@@ -12,8 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 42110367475eead4f86137692c5f4a6b, type: 3}
   m_Name: UpgradeCatalog
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.UpgradeCatalog
-  startingWeapon: {fileID: 0}
-  weapons: []
+  startingWeapon: {fileID: 11400000, guid: 217ab85d8648af54f9d10bc7618af76a, type: 2}
+  weapons:
+  - {fileID: 11400000, guid: 217ab85d8648af54f9d10bc7618af76a, type: 2}
+  - {fileID: 11400000, guid: e5b196a43e83f0d4d9a05346fc651609, type: 2}
+  - {fileID: 11400000, guid: 09cdc1023ba4c1840ab48f32a98d7b81, type: 2}
+  - {fileID: 11400000, guid: 6e4ac704deed22d45861bab86e52c954, type: 2}
   passives:
   - {fileID: 11400000, guid: cead26a94e88cda4e92ed67b6bd3efdd, type: 2}
   - {fileID: 11400000, guid: 949c585d89c55e743bbf02496a6b21e5, type: 2}
