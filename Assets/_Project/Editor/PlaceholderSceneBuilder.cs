@@ -419,6 +419,13 @@ namespace Opti.Editor
 
         private static void BuildArena(Vector2 halfExtents)
         {
+            // Con el Fantastic Dungeon Pack importado se arma la misma estructura con sus modelos.
+            if (DungeonArenaBuilder.IsAvailable)
+            {
+                DungeonArenaBuilder.Build(halfExtents);
+                return;
+            }
+
             var parent = new GameObject("Arena").transform;
             var ground = GetMaterial("Ground", new Color(0.32f, 0.42f, 0.3f), false);
             var stone = GetMaterial("Stone", new Color(0.5f, 0.5f, 0.55f), false);

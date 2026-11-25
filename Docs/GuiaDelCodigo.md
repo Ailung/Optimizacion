@@ -149,7 +149,7 @@ El audio funciona igual que el resto: **los sistemas de gameplay no saben que ex
 
 ## 13. La herramienta de editor
 
-`Editor/PlaceholderSceneBuilder.cs` agrega el menú **Opti > Crear escena de prueba**, que genera todo lo necesario para jugar: mapa con plataformas y rampas, barriles, jugador, luces con sombras, prefabs de enemigos, proyectiles y partículas, todas las configs y la UI, y lo conecta al Bootstrap. `PlaceholderAudioBuilder` sintetiza sonidos y temas placeholder (WAV en `Generated/Audio`) y arma el `AudioConfig` con sus `SoundCue`.
+`Editor/PlaceholderSceneBuilder.cs` agrega el menú **Opti > Crear escena de prueba**, que genera todo lo necesario para jugar: mapa con plataformas y rampas, barriles, jugador, luces con sombras, prefabs de enemigos, proyectiles y partículas, todas las configs y la UI, y lo conecta al Bootstrap. `PlaceholderAudioBuilder` sintetiza sonidos y temas placeholder (WAV en `Generated/Audio`) y arma el `AudioConfig` con sus `SoundCue`. `DungeonArenaBuilder` arma el mismo mapa (piso, paredes, cinco plataformas con escaleras) con los modelos del Fantastic Dungeon Pack cuando está importado; también tiene el menú **Opti > Mapa > Reconstruir mapa dungeon** para cambiar solo el mapa de la escena abierta.
 
 Para agregar **solo el audio** a la escena que ya tenés, sin regenerar nada, está el menú **Opti > Audio > Agregar sonidos de prueba**. Crea los mismos sonidos en `Assets/_Project/Audio/Placeholder` y los conecta a tu `GameConfig`.
 
