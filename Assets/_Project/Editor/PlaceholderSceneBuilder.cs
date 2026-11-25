@@ -219,10 +219,22 @@ namespace Opti.Editor
             return SavePrefab(root, name);
         }
 
-        /// <summary>Barril con el pivote en la base, sin Collider: los golpes se resuelven por distancia.</summary>
+        /// <summary>
+        /// Barril con el pivote en la base, sin Collider: los golpes se resuelven por distancia.
+        /// Con el Fantastic Dungeon Pack importado usa su barril de madera; si no, un cilindro.
+        /// </summary>
         private static GameObject CreateBarrelPrefab(string name, Color color)
         {
             var root = new GameObject(name);
+            var model = DungeonArenaBuilder.CreateBreakableBarrelModel();
+            if (model != null)
+            {
+                // El barril del pack mide ~0,85 m: se agranda para que se lea como objetivo entre los enemigos.
+                model.transform.SetParent(root.transform, false);
+                model.transform.localScale = Vector3.one * 1.3f;
+                return SavePrefab(root, name);
+            }
+
             CreatePrimitive(PrimitiveType.Cylinder, root.transform, GetMaterial("Barrel", color, false),
                 new Vector3(0.9f, 0.6f, 0.9f), new Vector3(0f, 0.6f, 0f));
             return SavePrefab(root, name);
