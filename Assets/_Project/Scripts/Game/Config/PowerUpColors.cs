@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Opti.Game.Config
 {
     /// <summary>
-    /// Color del sello de cada pergamino. Lo usan la ranura del HUD y el menú que genera los materiales
-    /// de los pergaminos, así el sello del piso y el del HUD son el mismo. Ninguno es rojo: el rojo es de los enemigos.
+    /// Color del sello de cada pergamino. Lo usan los avisos del HUD y el menú que genera los materiales
+    /// de los pergaminos, así el aviso tiene el color del sello que se tomó. Ninguno es rojo: el rojo es de los enemigos.
     /// </summary>
     [Serializable]
     public sealed class PowerUpColors
