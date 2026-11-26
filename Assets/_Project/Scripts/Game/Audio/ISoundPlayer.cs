@@ -15,6 +15,9 @@ namespace Opti.Game.Audio
         /// <summary>Reproduce el sonido en una posición del mundo. Si no hay voz disponible, se descarta.</summary>
         void Play(SoundHandle sound, Vector3 position);
 
+        /// <summary>Igual, multiplicando el pitch del cue por <paramref name="pitchScale"/> (cadenas de almas).</summary>
+        void Play(SoundHandle sound, Vector3 position, float pitchScale);
+
         /// <summary>Reproduce el sonido sobre el oyente, sin atenuación por distancia (avisos, interfaz).</summary>
         void Play(SoundHandle sound);
     }

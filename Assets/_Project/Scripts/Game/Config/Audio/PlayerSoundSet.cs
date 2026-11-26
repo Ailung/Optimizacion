@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 namespace Opti.Game.Config
 {
@@ -12,6 +13,10 @@ namespace Opti.Game.Config
         public SoundCue levelUp;
         public SoundCue pickupExperience;
         public SoundCue pickupHeal;
+        [Tooltip("Guardar un pergamino en la ranura.")]
+        public SoundCue powerUpStored;
+        [Tooltip("Usar el pergamino guardado (Q).")]
+        public SoundCue powerUpUsed;
         public WeaponSound[] weapons;
     }
 }

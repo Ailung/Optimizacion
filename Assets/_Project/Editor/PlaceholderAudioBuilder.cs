@@ -55,9 +55,14 @@ namespace Opti.Editor
             set.pickupExperience = Cue(configs, "Sfx_Pickup_Experience", AudioChannel.Player, 30, 3, 0.04f, 0f,
                 Clip(audio, "Pickup_Experience", synth.Effect(0.07f, 1300f, 1900f, Wave.Sine, 0f)));
             set.pickupExperience.volume = 0.5f;
-            set.pickupExperience.pitchRange = new Vector2(0.95f, 1.2f);
+            // Variación chica: el pitch lo sube la cadena de almas (un semitono por alma).
+            set.pickupExperience.pitchRange = new Vector2(0.98f, 1.02f);
             set.pickupHeal = Cue(configs, "Sfx_Pickup_Heal", AudioChannel.Player, 70, 1, 0.1f, 0f,
                 Clip(audio, "Pickup_Heal", synth.Arpeggio(new[] { 76, 81, 88 }, 0.08f, Wave.Triangle)));
+            set.powerUpStored = Cue(configs, "Sfx_PowerUp_Stored", AudioChannel.Player, 70, 1, 0.1f, 0f,
+                Clip(audio, "PowerUp_Stored", synth.Effect(0.16f, 520f, 240f, Wave.Triangle, 0.7f)));
+            set.powerUpUsed = Cue(configs, "Sfx_PowerUp_Used", AudioChannel.Player, 85, 1, 0.1f, 0f,
+                Clip(audio, "PowerUp_Used", synth.Arpeggio(new[] { 67, 74, 79, 86 }, 0.06f, Wave.Square)));
 
             set.weapons = new[]
             {

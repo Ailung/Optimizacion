@@ -88,7 +88,9 @@ namespace Opti.Bootstrap
 
             // Progresión y flujo de la partida
             var experience = new ExperienceSystem(config.progression, events);
-            new PickupSystem(config.progression, config.loot, player, stats, experience, events, scheduler, pools);
+            var powerUpSlot = new PowerUpSlot(config.loot, input, player, combat, vfx, events, scheduler);
+            new PickupSystem(config.progression, config.loot, player, stats, experience, powerUpSlot, vfx, events,
+                scheduler, pools);
             var flow = new GameFlow(pause, events);
             var upgrades = new UpgradeSystem(config.upgrades, weapons, stats, player, pause, events);
             var rounds = new RoundSystem(config.waves, enemies, player, events, scheduler);

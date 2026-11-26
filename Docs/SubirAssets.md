@@ -77,7 +77,7 @@ Creá el prefab en `Content/Prefabs/` y cumplí esto según el tipo:
 - El élite usa el mismo prefab escalado ×2 (`WaveConfig > Elite > Scale`), así que no hace falta un modelo aparte.
 - **Animaciones**: un `Animator` por enemigo cuesta CPU, y los `SkinnedMeshRenderer` no se agrupan con GPU Instancing. Si el modelo es animado, hablenlo antes: con cientos de enemigos puede romper los 60 FPS. Lo más seguro son modelos estáticos (el código ya los mueve y los rota).
 
-**Proyectiles** (`WeaponConfig.projectilePrefab` y `GameConfig.enemyProjectilePrefab`) y **pickups** (`ProgressionConfig.experienceGemPrefab` y `healPickupPrefab`)
+**Proyectiles** (`WeaponConfig.projectilePrefab` y `GameConfig.enemyProjectilePrefab`) y **pickups** (`ProgressionConfig.experienceGemPrefab`, `gems.mediumPrefab`, `gems.largePrefab` y `healPickupPrefab`)
 
 - El pivote en el centro, malla muy simple, `Cast Shadows = Off`.
 - Material emisivo o `Unlit` para que se vean sin depender de la luz.
@@ -103,8 +103,9 @@ Abrí la config de `Content/Config/` que corresponda y arrastrá tu prefab al ca
 | Enemigo melee / a distancia / kamikaze | `Enemy_Melee`, `Enemy_Ranged`, `Enemy_Kamikaze` | `prefab` |
 | Cuchillos / orbes | `Weapon_Knife`, `Weapon_Orbit` | `projectilePrefab` |
 | Bala enemiga | `GameConfig` | `enemyProjectilePrefab` |
-| Gema de XP / curación | `ProgressionConfig` | `experienceGemPrefab` / `healPickupPrefab` |
-| Barril / imán / escudo / aura del escudo | `LootConfig` | `barrelPrefab` / `magnetPickupPrefab` / `shieldPickupPrefab` / `shieldVisualPrefab` |
+| Alma de XP chica / mediana / grande, curación | `ProgressionConfig` | `experienceGemPrefab` / `gems.mediumPrefab` / `gems.largePrefab` / `healPickupPrefab` |
+| Barril / pergamino de imán / de escudo / aura del escudo | `LootConfig` | `barrelPrefab` / `magnetPickupPrefab` / `shieldPickupPrefab` / `shieldVisualPrefab` |
+| Pergamino de agua bendita / de reloj de arena | `LootConfig` | `powerUps.holyWaterPrefab` / `powerUps.hourglassPrefab` |
 | Golpe, muerte, explosión, tajo, rayo, subida de nivel | `VfxConfig` | `entries[n].prefab` (según `kind`) |
 
 Si el modelo nuevo tiene otro tamaño, ajustá el campo `radius` de la config (`EnemyConfig.radius`, `GameConfig.enemyProjectileRadius`): es el radio que usa el código para las colisiones, y tiene que parecerse al tamaño visible.

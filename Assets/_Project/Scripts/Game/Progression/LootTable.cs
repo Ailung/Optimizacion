@@ -16,20 +16,26 @@ namespace Opti.Game.Progression
             var high = config.chancesMaxLuck;
             luck = Mathf.Clamp01(luck);
 
-            var heal = Mathf.Max(0f, Mathf.Lerp(low.heal, high.heal, luck));
-            var magnet = Mathf.Max(0f, Mathf.Lerp(low.magnet, high.magnet, luck));
-            var shield = Mathf.Max(0f, Mathf.Lerp(low.shield, high.shield, luck));
-            var nothing = Mathf.Max(0f, Mathf.Lerp(low.nothing, high.nothing, luck));
+            var heal = Chance(low.heal, high.heal, luck);
+            var magnet = Chance(low.magnet, high.magnet, luck);
+            var shield = Chance(low.shield, high.shield, luck);
+            var holyWater = Chance(low.holyWater, high.holyWater, luck);
+            var hourglass = Chance(low.hourglass, high.hourglass, luck);
+            var nothing = Chance(low.nothing, high.nothing, luck);
 
-            var total = heal + magnet + shield + nothing;
+            var total = heal + magnet + shield + holyWater + hourglass + nothing;
             if (total <= 0f)
                 return PickupKind.None;
 
             var value = roll * total;
-            if (value < heal) return PickupKind.Heal;
-            if (value < heal + magnet) return PickupKind.Magnet;
-            if (value < heal + magnet + shield) return PickupKind.Shield;
+            if ((value -= heal) < 0f) return PickupKind.Heal;
+            if ((value -= magnet) < 0f) return PickupKind.Magnet;
+            if ((value -= shield) < 0f) return PickupKind.Shield;
+            if ((value -= holyWater) < 0f) return PickupKind.HolyWater;
+            if ((value -= hourglass) < 0f) return PickupKind.Hourglass;
             return PickupKind.None;
         }
+
+        private static float Chance(float low, float high, float luck) => Mathf.Max(0f, Mathf.Lerp(low, high, luck));
     }
 }
