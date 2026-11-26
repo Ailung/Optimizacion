@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b85dcfeb4641ecb4a9eb9cede4116a62, type: 3}
+  m_Name: UiSkin
+  m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.UiSkin
+  sprites:
+  - {fileID: 21300000, guid: 368508fa78bc88f48848937b3e0be3aa, type: 3}
+  - {fileID: 21300000, guid: 304af500d54065f4ea65f31839a83572, type: 3}
+  - {fileID: 21300000, guid: eac75afde9e88ff4c8c1029c75cd4cd9, type: 3}
+  - {fileID: 21300000, guid: 20cfe30912f6c2f4ba127664d691884c, type: 3}
+  - {fileID: 21300000, guid: f24ccb13241d99941a0e11e8dd511c35, type: 3}
+  - {fileID: 21300000, guid: 5ef90f2214fc69f4ba0120b2cd50482f, type: 3}
+  - {fileID: 21300000, guid: fc46689183cfe4341ae3223953dc7c39, type: 3}
+  - {fileID: 21300000, guid: b1f640448171f884aa2bd31238b6f712, type: 3}
+  - {fileID: 21300000, guid: 1bf63597076df534295337af7d69ce62, type: 3}
+  - {fileID: 21300000, guid: 13bbf9f4b66a95340b04b874ef772b3d, type: 3}
+  - {fileID: 21300000, guid: 18b970805c411ac4e985e33ad078ed5a, type: 3}
+  - {fileID: 21300000, guid: 2bc9baaf57d536c4587e90b58bd96f86, type: 3}
+  - {fileID: 21300000, guid: 6dfed578cafd60444bed40f1b87adcb2, type: 3}
+  - {fileID: 21300000, guid: f74c12ee84e7c7e41b8d8954bd3ac2d2, type: 3}
+  - {fileID: 21300000, guid: 49bc43488ad0baf4ebf514f2f0321ec5, type: 3}
+  - {fileID: 21300000, guid: ca207b2c689572244b35bc5f8ca33c3b, type: 3}
+  - {fileID: 21300000, guid: 5012192e9f229004eafc6ada3e9d5558, type: 3}
+  - {fileID: 21300000, guid: 59ea5b80c4694124fac09e22a514d4d8, type: 3}
+  - {fileID: 21300000, guid: c48c07a6cb9e98749a28d754ae7b63c1, type: 3}
+  - {fileID: 21300000, guid: 0026303c6f76637429e3baf2c25e5c9c, type: 3}
+  - {fileID: 21300000, guid: 0a72408a216af954ab618d2f779424d1, type: 3}
+  - {fileID: 21300000, guid: b7114149a0aedf24c9eb72325a020284, type: 3}
+  titleFont: {fileID: 11400000, guid: 2ace5812b6cc6934798d45326cc54c49, type: 2}
+  bodyFont: {fileID: 11400000, guid: 899433ecfdc4f2645b1e6f8d6ccacbe5, type: 2}
+  palette:
+    parchment: {r: 0.9098039, g: 0.8509804, b: 0.72156864, a: 1}
+    ink: {r: 0.16862746, g: 0.12941177, b: 0.09411765, a: 1}
+    inkMuted: {r: 0.3529412, g: 0.27450982, b: 0.19607843, a: 1}
+    waxRed: {r: 0.61960787, g: 0.16470589, b: 0.13333334, a: 1}
+    waxBlue: {r: 0.13725491, g: 0.27450982, b: 0.56078434, a: 1}
+    sealText: {r: 0.96862745, g: 0.91764706, b: 0.8156863, a: 1}
+    overlay: {r: 0.05, g: 0.03, b: 0.02, a: 0.62}
+    damageFlash: {r: 0.8, g: 0.08, b: 0.06, a: 0.85}
+  referenceResolution: {x: 1600, y: 900}
+  toastPoolSize: 6
+  toastDuration: 2.4
+  damageFlashDuration: 0.35
+  eliteNoticeDuration: 4

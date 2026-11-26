@@ -1,199 +1,186 @@
+using System;
 using System.Collections.Generic;
 using Opti.Core.Events;
 using Opti.Core.Loop;
+using Opti.Game.Config;
 using Opti.Game.Events;
 using Opti.Game.Flow;
 using Opti.Game.Progression;
 using Opti.Game.Waves;
 using UnityEngine;
-using UnityEngine.UIElements;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
 
 namespace Opti.Game.UI
 {
     /// <summary>
-    /// Presenter de toda la UI (UI Toolkit): menú inicial, HUD, pausa, level-up y resultado.
-    /// Clase C# pura: lee el UIDocument por nombre de elemento y no necesita campos del Inspector.
-    /// Los textos del HUD se marcan "sucios" con cada evento y se redibujan 4 veces por segundo,
-    /// así 100 bajas por segundo no generan 100 strings por segundo.
+    /// Arma toda la UI (Canvas uGUI) a partir del <see cref="UiSkin"/> y decide qué pantalla se ve según
+    /// el estado de la partida. Clase C# pura: no hay MonoBehaviours de UI propios.
+    /// <para>
+    /// Optimizaciones de esta capa:
+    /// un Canvas por pantalla (y Canvas anidados en el HUD para lo que cambia seguido);
+    /// ocultar = apagar el componente Canvas, nunca el GameObject (<see cref="UiScreen"/>);
+    /// las pantallas ocultas no tienen lógica registrada en el UpdateManager;
+    /// todos los sprites en un único SpriteAtlas; cartas, sellos y avisos en pools;
+    /// textos numéricos con <c>TMP_Text.SetText</c> (sin strings nuevos por frame);
+    /// el HUD se redibuja solo con dirty flag, 4 veces por segundo.
+    /// </para>
     /// </summary>
-    public sealed class GameUiPresenter : IUpdatable
+    public sealed class GameUiPresenter : IDisposable
     {
-        private const float RefreshInterval = 0.25f;
-        private const string DamageFlashOn = "damage-flash--on";
-        private const long DamageFlashHoldMs = 60;
-
-        private readonly UIDocument _document;
         private readonly IGameFlow _flow;
         private readonly IUpgradeSelection _upgrades;
         private readonly IRoundClock _clock;
+        private readonly IEventBus _events;
+        private readonly GameObject _root;
+        private readonly UiRunStats _stats = new UiRunStats();
+        private readonly UiPalette _palette;
+        private readonly LoadoutModel _loadout;
 
-        private VisualElement _hud, _mainMenu, _pauseMenu, _levelUp, _result;
-        private Label _round, _timer, _kills, _level, _hp, _resultTitle, _resultDetail;
-        private VisualElement _hpFill, _xpFill, _damageFlash;
-        private IVisualElementScheduledItem _damageFlashOff;
-        private readonly Button[] _options = new Button[3];
-        private bool _bound;
+        private readonly MainMenuScreen _mainMenu;
+        private readonly HudScreen _hud;
+        private readonly DamageFlashOverlay _damageFlash;
+        private readonly LevelUpScreen _levelUp;
+        private readonly PauseScreen _pause;
+        private readonly ResultScreen _result;
 
-        private int _killCount;
-        private int _shownSeconds = -1;
-        private bool _hudDirty = true;
-        private float _hpCurrent = 1f, _hpMax = 1f;
-        private int _xpCurrent, _xpRequired = 1, _playerLevel = 1;
+        private readonly Action<EnemyKilled> _onKilled;
+        private readonly Action<PlayerHealthChanged> _onHealth;
+        private readonly Action<PlayerDamaged> _onDamaged;
+        private readonly Action<ExperienceChanged> _onExperience;
+        private readonly Action<RoundStarted> _onRoundStarted;
+        private readonly Action<EliteSpawned> _onElite;
+        private readonly Action<PickupCollected> _onPickup;
+        private readonly Action<PlayerShieldChanged> _onShield;
 
-        public GameUiPresenter(UIDocument document, IGameFlow flow, IUpgradeSelection upgrades, IRoundClock clock,
-            IEventBus events, IUpdateScheduler scheduler)
+        public GameUiPresenter(UiSkin skin, WaveConfig waves, UpgradeCatalog catalog, IGameFlow flow,
+            IUpgradeSelection upgrades, IRoundClock clock, IEventBus events, IUpdateScheduler scheduler, Scene scene)
         {
-            _document = document;
             _flow = flow;
             _upgrades = upgrades;
             _clock = clock;
+            _events = events;
+
+            // Toda la UI se crea acá, al iniciar la escena. Durante la partida no se instancia nada.
+            // Se mueve a la escena del Bootstrap: si se creara durante una recarga de escena podría caer en la
+            // escena vieja y destruirse junto con ella, dejando la UI nueva sin Canvas.
+            _root = new GameObject("[UI]");
+            SceneManager.MoveGameObjectToScene(_root, scene);
+            CreateEventSystem(_root.transform);
+            var factory = new UiFactory(skin);
+            _palette = factory.Palette;
+            var parent = _root.transform;
+            _loadout = new LoadoutModel(catalog, events);
+
+            _hud = new HudScreen(factory, parent, _stats, clock, _loadout, waves, scheduler);
+            _damageFlash = new DamageFlashOverlay(factory, parent, scheduler);
+            _levelUp = new LevelUpScreen(factory, parent, upgrades, _stats, catalog != null ? catalog.optionsPerLevelUp : 3, scheduler);
+            _pause = new PauseScreen(factory, parent, flow, _stats, clock, _loadout,
+                waves != null ? waves.roundDuration : 60f, scheduler);
+            _result = new ResultScreen(factory, parent, flow, scheduler);
+            _mainMenu = new MainMenuScreen(factory, parent, flow, scheduler);
 
             flow.StateChanged += OnStateChanged;
-            upgrades.OptionsOffered += ShowOptions;
-            upgrades.SelectionClosed += HideOptions;
-            events.Subscribe<EnemyKilled>(_ => { _killCount++; _hudDirty = true; });
-            events.Subscribe<RoundStarted>(_ => _hudDirty = true);
-            events.Subscribe<PlayerHealthChanged>(e => { _hpCurrent = e.Current; _hpMax = e.Max; _hudDirty = true; });
-            events.Subscribe<PlayerDamaged>(_ => FlashDamage());
-            events.Subscribe<ExperienceChanged>(e => { _xpCurrent = e.Current; _xpRequired = e.Required; _playerLevel = e.Level; _hudDirty = true; });
+            upgrades.OptionsOffered += OnOptionsOffered;
+            upgrades.SelectionClosed += OnSelectionClosed;
 
-            // No pausable: la UI tiene que seguir respondiendo con el juego en pausa.
-            scheduler.Register(this, UpdateRegistration.Every(RefreshInterval, UpdateOrder.Ui, pausable: false));
+            // Los delegados se crean una vez y se guardan para poder desuscribirlos en Dispose.
+            _onKilled = _ => { _stats.Kills++; _stats.Dirty = true; };
+            _onHealth = e => { _stats.Health = e.Current; _stats.MaxHealth = e.Max; _stats.Dirty = true; };
+            _onDamaged = _ => _damageFlash.Flash();
+            _onExperience = e =>
+            {
+                _stats.Experience = e.Current;
+                _stats.ExperienceRequired = e.Required;
+                _stats.Level = e.Level;
+                _stats.Dirty = true;
+            };
+            _onRoundStarted = e => _hud.Toasts.Push()?.SetNumber("Ronda {0}", e.Round, _palette.ink);
+            _onElite = _ => _hud.Toasts.Push()?.SetText("¡Llegó la élite!", _palette.waxRed);
+            _onPickup = OnPickup;
+            _onShield = e =>
+            {
+                if (e.Active)
+                    _hud.ShieldStarted(e.Duration);
+                else
+                    _hud.ShieldEnded();
+            };
+
+            events.Subscribe(_onKilled);
+            events.Subscribe(_onHealth);
+            events.Subscribe(_onDamaged);
+            events.Subscribe(_onExperience);
+            events.Subscribe(_onRoundStarted);
+            events.Subscribe(_onElite);
+            events.Subscribe(_onPickup);
+            events.Subscribe(_onShield);
+
+            OnStateChanged(flow.State);
         }
 
-        public void Tick(float deltaTime)
+        private void OnPickup(PickupCollected e)
         {
-            // El rootVisualElement recién existe después del OnEnable del UIDocument,
-            // que puede correr después del Awake del Bootstrap: se enlaza en el primer tick.
-            if (!_bound && !TryBind())
-                return;
-
-            var seconds = Mathf.CeilToInt(Mathf.Max(0f, _clock.TimeLeft));
-            if (seconds != _shownSeconds)
+            switch (e.Kind)
             {
-                _shownSeconds = seconds;
-                _timer.text = $"{seconds / 60:00}:{seconds % 60:00}";
+                case PickupKind.Heal: _hud.Toasts.Push()?.SetText("Curación", _palette.waxRed); break;
+                case PickupKind.Magnet: _hud.Toasts.Push()?.SetText("Imán: las gemas vienen a vos", _palette.ink); break;
+                case PickupKind.Shield: _hud.Toasts.Push()?.SetText("Escudo protector", _palette.waxBlue); break;
             }
-
-            if (!_hudDirty)
-                return;
-            _hudDirty = false;
-
-            _round.text = $"Ronda {Mathf.Max(1, _clock.Round)}/{_clock.TotalRounds}";
-            _kills.text = $"Bajas: {_killCount}";
-            _level.text = $"Nivel {_playerLevel}";
-            _hp.text = $"{Mathf.CeilToInt(_hpCurrent)} / {Mathf.CeilToInt(_hpMax)}";
-            _hpFill.style.width = Length.Percent(100f * Mathf.Clamp01(_hpCurrent / _hpMax));
-            _xpFill.style.width = Length.Percent(100f * Mathf.Clamp01((float)_xpCurrent / _xpRequired));
-        }
-
-        private bool TryBind()
-        {
-            var root = _document != null ? _document.rootVisualElement : null;
-            if (root == null)
-                return false;
-
-            _hud = root.Q("hud");
-            _mainMenu = root.Q("main-menu");
-            _pauseMenu = root.Q("pause-menu");
-            _levelUp = root.Q("levelup-panel");
-            _result = root.Q("result-panel");
-
-            _round = root.Q<Label>("round-label");
-            _timer = root.Q<Label>("timer-label");
-            _kills = root.Q<Label>("kills-label");
-            _level = root.Q<Label>("level-label");
-            _hp = root.Q<Label>("hp-label");
-            _hpFill = root.Q("hp-fill");
-            _xpFill = root.Q("xp-fill");
-            _damageFlash = root.Q("damage-flash");
-            // Se crea una sola vez y se reprograma en cada golpe: no aloca un callback por golpe.
-            _damageFlashOff = _damageFlash.schedule.Execute(() => _damageFlash.RemoveFromClassList(DamageFlashOn));
-            _damageFlashOff.Pause();
-            _resultTitle = root.Q<Label>("result-title");
-            _resultDetail = root.Q<Label>("result-detail");
-
-            root.Q<Button>("play-button").clicked += _flow.StartGame;
-            root.Q<Button>("quit-button").clicked += _flow.Quit;
-            root.Q<Button>("resume-button").clicked += _flow.TogglePause;
-            root.Q<Button>("restart-button").clicked += _flow.Restart;
-            root.Q<Button>("pause-quit-button").clicked += _flow.Quit;
-            root.Q<Button>("result-restart-button").clicked += _flow.Restart;
-            root.Q<Button>("result-quit-button").clicked += _flow.Quit;
-
-            for (var i = 0; i < _options.Length; i++)
-            {
-                var index = i;
-                _options[i] = root.Q<Button>($"option-{i}");
-                _options[i].clicked += () => _upgrades.Choose(index);
-            }
-
-            _bound = true;
-            OnStateChanged(_flow.State);
-            SetVisible(_levelUp, false);
-            return true;
         }
 
         private void OnStateChanged(GameState state)
         {
-            if (!_bound)
-                return;
-
-            SetVisible(_mainMenu, state == GameState.MainMenu);
-            SetVisible(_hud, state != GameState.MainMenu);
-            SetVisible(_pauseMenu, state == GameState.Paused);
-            SetVisible(_result, state == GameState.Victory || state == GameState.Defeat);
-            if (state == GameState.Victory || state == GameState.Defeat)
-                SetVisible(_levelUp, false);
-
-            if (state == GameState.Victory)
+            var finished = state == GameState.Victory || state == GameState.Defeat;
+            _mainMenu.SetVisible(state == GameState.MainMenu);
+            _hud.SetVisible(state == GameState.Playing || state == GameState.Paused);
+            _pause.SetVisible(state == GameState.Paused);
+            if (finished)
             {
-                _resultTitle.text = "¡VICTORIA!";
-                _resultDetail.text = $"Sobreviviste las {_clock.TotalRounds} rondas con {_killCount} bajas.";
+                _levelUp.Close();
+                _damageFlash.Hide();
+                _result.ShowResult(state == GameState.Victory, _clock.Round, _clock.TotalRounds, _stats.Kills);
             }
-            else if (state == GameState.Defeat)
+            else
             {
-                _resultTitle.text = "GAME OVER";
-                _resultDetail.text = $"Caíste en la ronda {_clock.Round} con {_killCount} bajas.";
+                _result.Hide();
             }
         }
 
-        private void ShowOptions(IReadOnlyList<UpgradeOption> options)
+        private void OnOptionsOffered(IReadOnlyList<UpgradeOption> options) => _levelUp.Offer(options);
+
+        private void OnSelectionClosed() => _levelUp.Close();
+
+        private static void CreateEventSystem(Transform parent)
         {
-            if (!_bound)
-                return;
-
-            for (var i = 0; i < _options.Length; i++)
-            {
-                var visible = i < options.Count;
-                SetVisible(_options[i], visible);
-                if (!visible)
-                    continue;
-
-                var option = options[i];
-                var level = option.IsValid ? (option.NextLevel == 1 ? "NUEVO" : $"Nivel {option.NextLevel}") : string.Empty;
-                _options[i].text = $"<b>{option.Title}</b>  {level}\n{option.Description}";
-            }
-
-            SetVisible(_levelUp, true);
+            // uGUI necesita un EventSystem para los clics; el módulo es el del Input System nuevo.
+            var go = new GameObject("EventSystem");
+            go.transform.SetParent(parent, false);
+            go.AddComponent<EventSystem>();
+            go.AddComponent<InputSystemUIInputModule>();
         }
 
-        private void FlashDamage()
+        public void Dispose()
         {
-            if (!_bound)
-                return;
+            _flow.StateChanged -= OnStateChanged;
+            _upgrades.OptionsOffered -= OnOptionsOffered;
+            _upgrades.SelectionClosed -= OnSelectionClosed;
+            _events.Unsubscribe(_onKilled);
+            _events.Unsubscribe(_onHealth);
+            _events.Unsubscribe(_onDamaged);
+            _events.Unsubscribe(_onExperience);
+            _events.Unsubscribe(_onRoundStarted);
+            _events.Unsubscribe(_onElite);
+            _events.Unsubscribe(_onPickup);
+            _events.Unsubscribe(_onShield);
+            _loadout.Dispose();
 
-            // La clase pone el borde rojo al instante; al quitarla, la transición del USS lo desvanece.
-            _damageFlash.AddToClassList(DamageFlashOn);
-            _damageFlashOff.ExecuteLater(DamageFlashHoldMs);
-        }
-
-        private void HideOptions() => SetVisible(_levelUp, false);
-
-        private static void SetVisible(VisualElement element, bool visible)
-        {
-            if (element != null)
-                element.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+            // No se ocultan las pantallas: al cerrar la escena Unity puede haber destruido ya los Canvas
+            // (tocarlos tira MissingReferenceException). Tampoco hace falta para la lógica: GameContext saca el
+            // UpdateManager del PlayerLoop y lo vacía. Solo se destruye la raíz si todavía existe.
+            if (_root != null)
+                Object.Destroy(_root);
         }
     }
 }

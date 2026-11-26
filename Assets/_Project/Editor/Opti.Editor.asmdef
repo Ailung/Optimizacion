@@ -2,7 +2,8 @@
     "name": "Opti.Editor",
     "rootNamespace": "Opti.Editor",
     "references": [
-        "Opti.Runtime"
+        "Opti.Runtime",
+        "Unity.TextMeshPro"
     ],
     "includePlatforms": [
         "Editor"
