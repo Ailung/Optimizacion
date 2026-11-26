@@ -28,7 +28,7 @@ namespace Opti.Game.Enemies
             if (enemy.AttackTimer <= 0f)
             {
                 enemy.AttackTimer = enemy.Config.attackCooldown;
-                player.ApplyDamage(enemy.Config.damage);
+                actions.MeleeHit(enemy);
             }
             return Vector3.zero;
         }

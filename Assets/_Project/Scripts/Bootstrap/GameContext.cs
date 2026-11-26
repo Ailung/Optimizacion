@@ -60,6 +60,10 @@ namespace Opti.Bootstrap
             var input = Track(new InputSystemPlayerInput(events));
             var stats = new PlayerStats(config.player);
             var player = new PlayerSystem(scene.player, input, events, config.player, stats, scheduler);
+            // Opcional: con el cuerpo de primitivas no hay Animator y el jugador no se anima.
+            var playerAnimator = scene.player.GetComponentInChildren<Animator>();
+            if (playerAnimator != null)
+                new PlayerAnimationSystem(playerAnimator, player, events, scheduler);
 
             // Mundo y combate
             var level = scene.level;

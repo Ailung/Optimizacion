@@ -63,9 +63,16 @@ namespace Opti.Editor
             // con configs ya creados, Unity puede recargarlos desde disco y perder lo asignado en memoria.
             var audio = PlaceholderAudioBuilder.Create(AudioPath, ConfigPath);
 
-            var meleeView = CreateEnemyPrefab("Enemy_Melee", PrimitiveType.Capsule, new Color(0.85f, 0.2f, 0.2f), new Vector3(0.9f, 0.9f, 0.9f), 0.9f);
-            var rangedView = CreateEnemyPrefab("Enemy_Ranged", PrimitiveType.Cylinder, new Color(0.55f, 0.25f, 0.85f), new Vector3(0.8f, 0.9f, 0.8f), 0.9f);
-            var kamikazeView = CreateEnemyPrefab("Enemy_Kamikaze", PrimitiveType.Sphere, new Color(1f, 0.55f, 0.1f), new Vector3(0.8f, 0.8f, 0.8f), 0.45f);
+            // Con los modelos de Content/Models/Personajes importados se usan sus prefabs animados; si no, primitivas.
+            var models = CharacterModelsSetup.IsAvailable;
+            if (models)
+                CharacterModelsSetup.CreateAssets();
+            var meleeView = (models ? CharacterModelsSetup.EnemyPrefab(EnemyKind.Melee) : null)
+                ?? CreateEnemyPrefab("Enemy_Melee", PrimitiveType.Capsule, new Color(0.85f, 0.2f, 0.2f), new Vector3(0.9f, 0.9f, 0.9f), 0.9f);
+            var rangedView = (models ? CharacterModelsSetup.EnemyPrefab(EnemyKind.Ranged) : null)
+                ?? CreateEnemyPrefab("Enemy_Ranged", PrimitiveType.Cylinder, new Color(0.55f, 0.25f, 0.85f), new Vector3(0.8f, 0.9f, 0.8f), 0.9f);
+            var kamikazeView = (models ? CharacterModelsSetup.EnemyPrefab(EnemyKind.Kamikaze) : null)
+                ?? CreateEnemyPrefab("Enemy_Kamikaze", PrimitiveType.Sphere, new Color(1f, 0.55f, 0.1f), new Vector3(0.8f, 0.8f, 0.8f), 0.45f);
 
             var knifeView = CreateGlowPrefab("Projectile_Knife", PrimitiveType.Cube, new Color(0.8f, 0.9f, 1f), new Vector3(0.12f, 0.12f, 0.7f));
             var orbView = CreateGlowPrefab("Projectile_Orb", PrimitiveType.Sphere, new Color(0.2f, 0.9f, 1f), Vector3.one * 0.6f);
@@ -506,6 +513,10 @@ namespace Opti.Editor
             visor.transform.localScale = new Vector3(0.7f, 0.2f, 0.3f);
             Object.DestroyImmediate(visor.GetComponent<Collider>());
             visor.GetComponent<Renderer>().sharedMaterial = GetMaterial("Eyes", Color.black, false);
+
+            // El caballero animado reemplaza la cápsula cuando sus modelos están en el proyecto.
+            if (CharacterModelsSetup.IsAvailable)
+                CharacterModelsSetup.ReplacePlayerBody(player.transform);
             return controller;
         }
 
