@@ -61,11 +61,11 @@ Cuando un sistema tiene que avisar algo sin conocer a quién le importa, **publi
 ```
 EnemySystem mata un enemigo
    └── publica EnemyKilled { posición, XP }
-          ├── PickupSystem lo escucha → suelta una gema de XP
+          ├── PickupSystem lo escucha → suelta un alma de XP
           └── GameUiPresenter lo escucha → suma una baja en el HUD
 ```
 
-`EnemySystem` no sabe que existen la UI ni las gemas. Los eventos son `struct`, así que publicarlos no genera basura para el GC. Todos los eventos están en `Game/Events/GameEvents.cs`.
+`EnemySystem` no sabe que existen la UI ni las almas. Los eventos son `struct`, así que publicarlos no genera basura para el GC. Todos los eventos están en `Game/Events/GameEvents.cs`.
 
 ## 6. Object Pooling
 
@@ -76,7 +76,7 @@ EnemySystem mata un enemigo
 - **Release():** lo desactiva y lo devuelve en lugar de usar `Destroy`.
 - **Tope de tamaño:** si se llena, devuelve `null` en lugar de crecer sin control. Así la memoria no puede crecer indefinidamente.
 
-Se usan pools para enemigos, proyectiles (los del jugador y los enemigos), gemas de XP, curaciones y todos los efectos de partículas.
+Se usan pools para enemigos, proyectiles (los del jugador y los enemigos), almas de XP (un pool por tamaño), curaciones, pergaminos y todos los efectos de partículas.
 
 ## 7. Recorrido de un frame típico
 
@@ -90,7 +90,7 @@ Se usan pools para enemigos, proyectiles (los del jugador y los enemigos), gemas
    - reconstruye la **grilla espacial**.
 4. **ProjectileSystem** mueve las balas y, consultando la grilla, chequea si tocaron algo.
 5. **WeaponSystem** descuenta el cooldown de cada arma, y las que están listas disparan.
-6. **PickupSystem** atrae las gemas cercanas y suma la XP, y aplica los power-ups de los barriles (curación, imán o escudo). **DestructibleSystem** (4 veces por segundo) hace aparecer un barril cada tanto y devuelve al pool los que quedaron lejos.
+6. **PickupSystem** atrae las almas de XP cercanas y suma la XP, funde las almas chicas en grandes (dos veces por segundo), y aplica la curación y los pergaminos de los barriles apenas se toman (**PowerUpEffects**: imán, escudo, agua bendita o reloj de arena). **DestructibleSystem** (4 veces por segundo) hace aparecer un barril cada tanto y devuelve al pool los que quedaron lejos.
 7. **VfxService** devuelve al pool las partículas que terminaron. En la misma fase, **PlayerDamageFeedback** tiñe de rojo y hace parpadear al jugador después de un golpe (con `MaterialPropertyBlock`, sin instanciar materiales); fuera de un golpe no hace nada.
 8. **SfxService** libera las voces de audio que terminaron (solo esas, sin recorrer todas), y **CrossfadeTrackPlayer** avanza los fundidos de la música y del ambiente.
 9. **CameraFollowSystem** sigue al jugador (fase Late) y tiembla un instante cuando recibe daño. La UI suma un borde rojo en su propio Canvas que se desvanece con `CanvasRenderer.SetAlpha`. Los tres escuchan el evento `PlayerDamaged`.

@@ -17,6 +17,7 @@ namespace Opti.Game.Enemies
             Transform = view.transform;
             // GetComponent solo acá, al crear la instancia del pool; nunca en el Tick.
             Animator = view.GetComponentInChildren<Animator>(true);
+            Renderers = view.GetComponentsInChildren<Renderer>(true);
             DeathDuration = CharacterAnimation.ClipLength(Animator, "Morir");
         }
 
@@ -25,6 +26,8 @@ namespace Opti.Game.Enemies
         public readonly Transform Transform;
         /// <summary>Animator del modelo, o null si la vista es estática (las primitivas de prueba).</summary>
         public readonly Animator Animator;
+        /// <summary>Renderers de la vista, para teñirla con un MaterialPropertyBlock (congelado por el reloj de arena).</summary>
+        public readonly Renderer[] Renderers;
         /// <summary>Largo del clip "Morir"; 0 si no hay animación de muerte y la vista se oculta en el acto.</summary>
         public readonly float DeathDuration;
 

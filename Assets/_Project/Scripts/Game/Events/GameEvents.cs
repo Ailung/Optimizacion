@@ -99,6 +99,23 @@ namespace Opti.Game.Events
         public PickupKind Kind;
         /// <summary>Atajo de <c>Kind == PickupKind.Heal</c>, lo usa el audio.</summary>
         public bool Heal;
+        /// <summary>Almas: tamaño (0 chica, 1 mediana, 2 grande).</summary>
+        public int Tier;
+        /// <summary>Almas: cuántas se juntaron seguidas antes de esta (0 = primera). El audio sube un semitono por cada una.</summary>
+        public int Chain;
+    }
+
+    /// <summary>Se tomó un pergamino y se aplicó su efecto.</summary>
+    public struct PowerUpUsed
+    {
+        public PickupKind Kind;
+        public Vector3 Position;
+    }
+
+    /// <summary>Reloj de arena: los enemigos quedan quietos durante <see cref="Duration"/> segundos.</summary>
+    public struct EnemiesFrozen
+    {
+        public float Duration;
     }
 
     /// <summary>
