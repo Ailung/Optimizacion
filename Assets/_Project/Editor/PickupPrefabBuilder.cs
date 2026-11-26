@@ -85,6 +85,119 @@ namespace Opti.Editor
             return Save(root, prefabs, name);
         }
 
+        /// <summary>
+        /// Proyectil del hechicero, "esquirla maldita": un cristal facetado rojo oscuro con el centro rojo-anaranjado,
+        /// que gira sobre su eje largo, con un halo aditivo rojo y una estela corta que es parte de la malla (sin
+        /// TrailRenderer). Rojo y nunca azul: el azul es el acento del jugador. Vuela hacia +Z del prefab
+        /// (ProjectileSystem usa LookRotation(dirección)). Las mallas se modelan sobre +Y, que es el eje de giro del
+        /// shader, y el hijo "Shard" se rota 90° en X para que ese eje quede sobre +Z. Unos 18 triángulos.
+        /// </summary>
+        public static GameObject CreateCursedShard(string name, string materials, string meshes, string prefabs)
+        {
+            var crystal = GlowMaterial($"{name}_Crystal", materials,
+                new Glow(new Color(0.38f, 0.02f, 0.05f), new Color(1f, 0.45f, 0.2f), 2.2f, 0f, 1.6f, 0f, 6f, false));
+            var trail = GlowMaterial($"{name}_Trail", materials,
+                new Glow(new Color(0.45f, 0.03f, 0.02f), new Color(1f, 0.25f, 0.08f), 1.5f, 1.2f, 0.9f, 0f, 0f, true));
+            var halo = GlowMaterial($"{name}_Halo", materials,
+                new Glow(new Color(0.5f, 0.03f, 0.03f), new Color(1f, 0.15f, 0.1f), 1f, 2.5f, 0.9f, 0f, 0f, true));
+
+            var root = new GameObject(name);
+            var shard = MeshView("Shard", root.transform, SaveMesh(ShardMesh($"{name}_Shard"), meshes), crystal);
+            shard.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            if (trail != null)
+            {
+                var tail = MeshView("Trail", root.transform, SaveMesh(TrailMesh($"{name}_Trail"), meshes), trail);
+                tail.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            }
+
+            AddHalo(root.transform, halo, 0.5f);
+            return Save(root, prefabs, name);
+        }
+
+        private static GameObject MeshView(string name, Transform parent, Mesh mesh, Material material)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            Configure(renderer);
+            return go;
+        }
+
+        /// <summary>Octaedro estirado de 6 lados sobre Y: punta larga en +Y (frente), corta en -Y. 12 triángulos.</summary>
+        private static Mesh ShardMesh(string name)
+        {
+            const int sides = 6;
+            const float radius = 0.1f;
+            var front = new Vector3(0f, 0.38f, 0f);
+            var back = new Vector3(0f, -0.16f, 0f);
+            var faceted = new FacetedTriangles();
+            for (var i = 0; i < sides; i++)
+            {
+                var r0 = Ring(i, sides, radius, 0.04f);
+                var r1 = Ring(i + 1, sides, radius, 0.04f);
+                faceted.Add(front, r0, r1);
+                faceted.Add(back, r1, r0);
+            }
+            return faceted.Build(name);
+        }
+
+        /// <summary>Cono de 6 lados hacia -Y (detrás de la esquirla): la estela. 6 triángulos.</summary>
+        private static Mesh TrailMesh(string name)
+        {
+            const int sides = 6;
+            var tip = new Vector3(0f, -0.85f, 0f);
+            var faceted = new FacetedTriangles();
+            for (var i = 0; i < sides; i++)
+                faceted.Add(tip, Ring(i + 1, sides, 0.075f, 0f), Ring(i, sides, 0.075f, 0f));
+            return faceted.Build(name);
+        }
+
+        private static Vector3 Ring(int i, int sides, float radius, float y)
+        {
+            var angle = i * Mathf.PI * 2f / sides;
+            return new Vector3(Mathf.Cos(angle) * radius, y, Mathf.Sin(angle) * radius);
+        }
+
+        private static Mesh SaveMesh(Mesh mesh, string folder)
+        {
+            AssetDatabase.CreateAsset(mesh, $"{folder}/{mesh.name}.asset");
+            return mesh;
+        }
+
+        /// <summary>
+        /// Triángulos con vértices propios (caras planas) de una malla convexa centrada en el eje Y: cada
+        /// triángulo se da vuelta si hace falta para que su normal apunte hacia afuera del eje.
+        /// </summary>
+        private sealed class FacetedTriangles
+        {
+            private readonly System.Collections.Generic.List<Vector3> _vertices = new System.Collections.Generic.List<Vector3>();
+            private readonly System.Collections.Generic.List<int> _triangles = new System.Collections.Generic.List<int>();
+
+            public void Add(Vector3 a, Vector3 b, Vector3 c)
+            {
+                var center = (a + b + c) / 3f;
+                var outward = new Vector3(center.x, 0f, center.z);
+                // Unity usa caras horarias: la normal visible es cross(b - a, c - a).
+                if (Vector3.Dot(Vector3.Cross(b - a, c - a), outward) < 0f)
+                    (b, c) = (c, b);
+                var start = _vertices.Count;
+                _vertices.Add(a); _vertices.Add(b); _vertices.Add(c);
+                _triangles.Add(start); _triangles.Add(start + 1); _triangles.Add(start + 2);
+            }
+
+            public Mesh Build(string name)
+            {
+                var mesh = new Mesh { name = name };
+                mesh.SetVertices(_vertices);
+                mesh.SetTriangles(_triangles, 0);
+                mesh.RecalculateNormals();
+                mesh.RecalculateBounds();
+                return mesh;
+            }
+        }
+
         /// <summary>La malla del rollo se crea una vez y la comparten todos los pergaminos.</summary>
         private static Mesh ScrollMesh(string folder)
         {

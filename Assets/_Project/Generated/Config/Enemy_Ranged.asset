@@ -21,4 +21,4 @@ MonoBehaviour:
   attackCooldown: 2.5
   experience: 2
   special: 9
-  radius: 0.5
+  radius: 0.4
