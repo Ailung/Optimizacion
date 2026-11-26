@@ -1594,61 +1594,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 5196511111456883245, guid: 6bb3bad708d2bf449b6c8a66eb87a835, type: 3}
   m_PrefabInstance: {fileID: 775316206}
   m_PrefabAsset: {fileID: 0}
---- !u!1 &232867544
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 232867546}
-  - component: {fileID: 232867545}
-  m_Layer: 0
-  m_Name: UI
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &232867545
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 232867544}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 19102, guid: 0000000000000000e000000000000000, type: 0}
-  m_Name: 
-  m_EditorClassIdentifier: UnityEngine.dll::UnityEngine.UIElements.UIDocument
-  m_PanelSettings: {fileID: 11400000, guid: 296c2ebb84923cb49ba8917d3cf7e5a4, type: 2}
-  m_ParentUI: {fileID: 0}
-  sourceAsset: {fileID: 9197481963319205126, guid: 2b73dfe85207a164593960aa232e980f, type: 3}
-  m_SortingOrder: 0
-  m_Position: 0
-  m_WorldSpaceSizeMode: 1
-  m_WorldSpaceWidth: 1920
-  m_WorldSpaceHeight: 1080
-  m_PivotReferenceSize: 0
-  m_Pivot: 0
-  m_WorldSpaceCollider: {fileID: 0}
---- !u!4 &232867546
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 232867544}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!4 &241358731 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2156902369005442679, guid: 8c4cf9c358ce5ed408be496de12549e2, type: 3}
@@ -2615,7 +2560,7 @@ MonoBehaviour:
     config: {fileID: 11400000, guid: a6fa43305c02199458cbe6f99539a700, type: 2}
     player: {fileID: 561423245}
     camera: {fileID: 1175150977}
-    ui: {fileID: 232867545}
+    ui: {fileID: 11400000, guid: 59570ae1af7f87541bc22f0e5e89c142, type: 2}
     level: {fileID: 11400000, guid: d8d88affb10480f4d84312d4661d412a, type: 2}
     flickerLights:
     - {fileID: 1848767311}
@@ -113473,6 +113418,5 @@ SceneRoots:
   - {fileID: 1791631045}
   - {fileID: 1175150979}
   - {fileID: 561423246}
-  - {fileID: 232867546}
   - {fileID: 388043799}
   - {fileID: 111088674}
