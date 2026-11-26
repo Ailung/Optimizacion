@@ -35,6 +35,10 @@ namespace Opti.Editor
         private const float CornerCluster = 28f;
         private const int Seed = 1234;
 
+        /// <summary>Props más bajos que esto se consideran planos y se levantan <see cref="FlatPropLift"/> para evitar z-fighting.</summary>
+        private const float FlatPropHeight = 0.3f;
+        private const float FlatPropLift = 0.02f;
+
         /// <summary>Capa de la decoración chica: la cámara la corta por distancia (LevelConfig.decorLayer).</summary>
         public const int DecorLayer = 8;
 
@@ -669,6 +673,10 @@ namespace Opti.Editor
             var prop = Place(prefabName, parent, yaw, position, anchor);
             if (prop == null)
                 return null;
+            // Lo plano (alfombras, baldosas rotas, trampas de piso, monedas) apoyado en el piso queda coplanar con la
+            // baldosa y parpadea (z-fighting). Se levanta 2 cm: a la distancia de la cámara no se nota que flota.
+            if (anchor == Anchor.Bottom && WorldBounds(prop).size.y < FlatPropHeight)
+                prop.transform.position += Vector3.up * FlatPropLift;
             StripColliders(prop);
             RemoveStaticFlags(prop, StaticEditorFlags.OccluderStatic);
             foreach (var child in prop.GetComponentsInChildren<Transform>())
