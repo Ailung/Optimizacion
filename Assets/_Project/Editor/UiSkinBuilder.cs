@@ -178,11 +178,14 @@ namespace Opti.Editor
                 characters.Append((char)c);
             characters.Append(ExtraCharacters);
 
-            var asset = TMP_FontAsset.CreateFontAsset(font, 64, 8, GlyphRenderMode.SDFAA, 512, 512, AtlasPopulationMode.Dynamic, true);
+            // 1024x1024 y una sola textura: a 64 pt los ~120 glifos no entran en 512x512 y los últimos en
+            // agregarse (los acentos y signos del español) quedaban afuera. Una sola textura = un solo material.
+            var asset = TMP_FontAsset.CreateFontAsset(font, 64, 8, GlyphRenderMode.SDFAA, 1024, 1024, AtlasPopulationMode.Dynamic, false);
             asset.name = System.IO.Path.GetFileNameWithoutExtension(assetPath);
             asset.TryAddCharacters(characters.ToString(), out var missing);
             if (!string.IsNullOrEmpty(missing))
-                Debug.LogWarning($"[Opti] {font.name} no tiene los caracteres: {missing}");
+                Debug.LogWarning($"[Opti] {font.name}: no se pudieron agregar los caracteres \"{missing}\" " +
+                                 "(la fuente no los tiene o no entran en el atlas).");
             asset.atlasPopulationMode = AtlasPopulationMode.Static;
 
             AssetDatabase.DeleteAsset(assetPath);
