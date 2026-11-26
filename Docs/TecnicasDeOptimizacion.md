@@ -14,10 +14,12 @@ Estados: ✅ implementado · 🔜 pendiente (para aplicar cuando el Profiler lo 
 | ✅ | **Frecuencia por sistema.** Lo que no necesita correr en cada frame corre cada N segundos. | `UpdateRegistration.Every(0.25f, …)`. La UI se refresca 4 veces por segundo. |
 | ✅ | **Sistemas en lugar de un script por entidad.** Un `for` sobre una lista de datos, sin un MonoBehaviour por enemigo. | `EnemySystem`, `ProjectileSystem`, `PickupSystem`, `VfxService` |
 | ✅ | **Grilla espacial.** Las consultas por radio miran solo las celdas cercanas, no todos contra todos. | `Game/Spatial/SpatialGrid.cs`, usada en golpes, proyectiles y separación |
-| ✅ | **Colisiones por distancia.** Enemigos, balas y gemas no tienen Collider ni Rigidbody, y la física no los simula. | `CombatService`, `ProjectileSystem.HitPlayer` |
+| ✅ | **Colisiones por distancia.** Enemigos, balas y almas no tienen Collider ni Rigidbody, y la física no los simula. | `CombatService`, `ProjectileSystem.HitPlayer` |
 | ✅ | **Trabajo repartido entre frames.** El chequeo de camino recto de cada enemigo se hace 1 de cada 4 frames (y, sin `LevelConfig`, el raycast al piso). | `EnemySystem.DirectPathStride`, `GroundUpdateStride` |
 | ✅ | **Flow field en lugar de NavMesh.** El mapa se mide una sola vez con raycasts (grilla de alturas de 1 m) y un BFS desde la celda del jugador da la dirección a todos los enemigos a la vez. Se recalcula como mucho 4 veces por segundo y solo si el jugador cambió de celda (~5.800 celdas, menos de 1 ms). Cada enemigo lee su dirección y su altura en O(1): el costo no crece con la cantidad de enemigos, cuando 400 `NavMeshAgent` serían 400 cálculos de camino y de avoidance. Los enemigos rodean barandas y columnas, suben por las escaleras y no "trepan" el borde de 2 m, sin Collider ni Rigidbody. Reemplaza el raycast al piso por enemigo. | `Game/Spatial/NavigationField.cs`, `LevelConfig.navigation` |
 | ✅ | **Topes de carga.** Hay un máximo de enemigos vivos, de pickups y de cada pool. | `WaveConfig.maxAliveEnemies`, `ProgressionConfig.maxPickups` |
+| ✅ | **Fusión de almas de XP.** Las almas quietas del mismo tamaño que se juntan en una celda de 2 m se funden en una más grande que vale la suma: en las rondas pesadas hay muchos menos objetos vivos que dibujar y recorrer. La pasada corre 2 veces por segundo, es O(n) y usa diccionarios reservados en el constructor. | `PickupSystem.Fuse`, `ProgressionConfig.gems` |
+| ✅ | **Animación de pickups en el vertex shader.** El vaivén y el giro de almas y pergaminos los calcula `Opti/PickupGlow` con una fase que sale de la posición del objeto: los pickups quietos no escriben su Transform. Es unlit (sin luces ni sombras), compatible con SRP Batcher y GPU Instancing. Todos los pergaminos comparten una malla (rollo + sello en dos submallas). | `Shaders/PickupGlow.shader`, `Editor/PickupPrefabBuilder.cs` |
 | ✅ | **Comparar distancias al cuadrado.** Se usa `sqrMagnitude` en lugar de `magnitude` para evitar raíces cuadradas. | En todos los chequeos de rango |
 | 🔜 | **Jobs + Burst** para mover enemigos en paralelo, con `IJobParallelForTransform` y `TransformAccessArray`. | Candidato si `EnemySystem.Tick` domina el CPU con muchos enemigos. |
 | ➖ | **`RaycastCommand`** para hacer los raycasts al piso en lote. | Ya no hace falta con `NavigationField`: la altura sale de la grilla. Solo queda el raycast como respaldo sin `LevelConfig`. |
@@ -31,7 +33,7 @@ El objetivo es que la categoría **GC Alloc** del Profiler quede en ~0 B por fra
 
 | Estado | Técnica | Dónde / cómo |
 |---|---|---|
-| ✅ | **Object Pooling** con prewarm y tope de tamaño, para enemigos, proyectiles, gemas, curaciones y VFX. No hay `Instantiate`/`Destroy` durante el juego. | `Core/Pooling/ObjectPool.cs` |
+| ✅ | **Object Pooling** con prewarm y tope de tamaño, para enemigos, proyectiles, almas, curaciones, pergaminos y VFX. No hay `Instantiate`/`Destroy` durante el juego. | `Core/Pooling/ObjectPool.cs` |
 | ✅ | **Eventos `struct`.** Publicarlos no aloca memoria. | `Core/Events/EventBus.cs`, `Game/Events/GameEvents.cs` |
 | ✅ | **Buffers reutilizados.** Las listas se crean una vez y se hace `Clear()` en lugar de `new`. | Buffers de consulta en `EnemySystem` y `CombatService`, celdas de la grilla |
 | ✅ | **Swap-remove.** Para borrar de una lista se mueve el último al hueco, sin reacomodar ni alocar. | `EnemySystem.RemoveDead`, `ProjectileSystem.Despawn` |

@@ -79,7 +79,9 @@ namespace Opti.Game.Audio
 
         public void Play(SoundHandle sound) => Play(sound, _listener.position);
 
-        public void Play(SoundHandle sound, Vector3 position)
+        public void Play(SoundHandle sound, Vector3 position) => Play(sound, position, 1f);
+
+        public void Play(SoundHandle sound, Vector3 position, float pitchScale)
         {
             if (!sound.IsValid)
                 return;
@@ -97,7 +99,7 @@ namespace Opti.Game.Audio
             if (clip == null)
                 return;
 
-            var pitch = Mathf.Max(MinPitch, Random.Range(cue.pitchRange.x, cue.pitchRange.y));
+            var pitch = Mathf.Max(MinPitch, Random.Range(cue.pitchRange.x, cue.pitchRange.y) * pitchScale);
             var endTime = _now + clip.length / pitch;
 
             var channel = _channels[channelIndex];

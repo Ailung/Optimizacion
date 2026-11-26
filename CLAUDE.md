@@ -8,8 +8,8 @@ Guía para Claude (y cualquier agente) que trabaje en este repo. El usuario escr
 
 - WASD + salto (espacio), Esc pausa. Ataque melee automático (Tajo) cada 2,5 s.
 - 20 rondas de 1 minuto (`WaveConfig.roundDuration`), élite cada 5 rondas. Morir = game over, pasar la última = victoria.
-- Enemigos: melee, a distancia (proyectil) y kamikaze. Sueltan XP; al subir de nivel se pausa y se elige 1 de 3 upgrades (cada uno hasta nivel 5, máximo 5 upgrades distintos; el Tajo no cuenta).
-- Barriles que aparecen cada cierto tiempo alrededor del jugador y sueltan curación, imán (atrae todas las gemas) o escudo (invulnerabilidad). La pasiva Suerte mejora las chances (`LootConfig`).
+- Enemigos: melee, a distancia (proyectil) y kamikaze. Sueltan almas de XP (3 tamaños; las chicas se funden en grandes); al subir de nivel se pausa y se elige 1 de 3 upgrades (cada uno hasta nivel 5, máximo 5 upgrades distintos; el Tajo no cuenta).
+- Barriles que aparecen cada cierto tiempo alrededor del jugador y sueltan curación o un pergamino: imán (atrae todas las almas), escudo (invulnerabilidad), agua bendita (daño en área) o reloj de arena (congela enemigos). El efecto se aplica al tomarlo. La pasiva Suerte mejora las chances (`LootConfig`).
 
 ## Restricciones duras de la consigna
 
@@ -46,7 +46,7 @@ Bootstrap (MonoBehaviour: solo Awake/OnDestroy, 1 campo SceneReferences)
 - **Loop:** cada sistema se registra en su constructor, p. ej. `scheduler.Register(this, UpdateRegistration.EveryFrame(UpdateOrder.Enemies));`. Una registración define fase (Update/Fixed/Late), orden (`UpdateOrder`: Input → Player → Waves → Navigation → Enemies → Projectiles → Combat → Pickups → VFX → Audio → Camera → UI), intervalo (`Every(0.25f, …)` para lo no frecuente) y si es pausable.
 - **Pausa:** `PauseService` con motivos acumulables (menú, Esc, level-up, game over); pone `Time.timeScale = 0`. La UI no es pausable.
 - **Eventos:** `EventBus` tipado con eventos `struct` (sin GC), definidos en `Game/Events/GameEvents.cs`.
-- **Colisiones:** por distancia sobre `SpatialGrid` (celdas de 2 m). Enemigos, balas y gemas no tienen Collider ni Rigidbody.
+- **Colisiones:** por distancia sobre `SpatialGrid` (celdas de 2 m). Enemigos, balas y almas no tienen Collider ni Rigidbody.
 - **Navegación:** `NavigationField` mide el mapa una vez (grilla de alturas de 1 m) y hace un BFS desde el jugador: los enemigos rodean barandas y suben escaleras sin NavMesh. Se configura en `LevelConfig` (asignado en el Bootstrap junto con las luces que parpadean); sin él, línea recta + raycast al piso.
 - **Config:** todos los números del juego están en ScriptableObjects (`Generated/Config`), no en código.
 - **UI:** Canvas uGUI armado por código desde `UiSkin` (sprites de un SpriteAtlas, fuentes TMP, colores) por `GameUiPresenter` (C# puro). Un Canvas por pantalla (`UiScreen`); **ocultar = apagar el componente Canvas, nunca el GameObject**, y la pantalla oculta desregistra su lógica del UpdateManager. Cartas, sellos y avisos en pools (`PooledUiView`). El HUD refresca 4 veces por segundo con dirty flag y `TMP_Text.SetText` (sin strings nuevos). Assets: **Opti > UI > Generar skin de UI**.
@@ -71,14 +71,15 @@ Assets/_Project/
     Game/Combat/          CombatService, DestructibleSystem
     Game/Projectiles/     ProjectileSystem
     Game/Weapons/         WeaponSystem, WeaponBase, Tajo/Cuchillos/Orbes/Rayo, AutoAim
-    Game/Progression/     ExperienceSystem, PickupSystem, UpgradeSystem
+    Game/Progression/     ExperienceSystem, PickupSystem (almas, fusión, pergaminos), PowerUpEffects, UpgradeSystem
     Game/Waves/           RoundSystem
     Game/Flow/            GameFlow (menú → jugando ⇄ pausa → victoria/derrota)
     Game/UI/              GameUiPresenter, UiScreen + pantallas, vistas en pool, UiFactory
     Game/View/            CameraFollowSystem, feedback visual y LightFlickerSystem
     Game/Vfx/             VfxService
+  Shaders/                PickupGlow.shader (brillo unlit de almas y pergaminos, vaivén y giro en el vertex shader)
   UI/                     Sprites/ (PNG del atlas), Fonts/ (TTF OFL), Skin/ (atlas, fuentes SDF y UiSkin generados)
-  Editor/                 (asmdef Opti.Editor) PlaceholderSceneBuilder, DungeonArenaBuilder, DungeonMaterials, SanctuaryLighting, UiSkinBuilder
+  Editor/                 (asmdef Opti.Editor) PlaceholderSceneBuilder, PickupPrefabBuilder, DungeonArenaBuilder, DungeonMaterials, SanctuaryLighting, UiSkinBuilder
   Tests/EditMode/         (asmdef Opti.Tests.EditMode) tests NUnit del core
   Generated/              salida del menú de escena de prueba (se regenera)
   Content/Models/Personajes/  FBX animados (Caballero, Esqueleto, Hechicero, Goblin) + paleta 4x4

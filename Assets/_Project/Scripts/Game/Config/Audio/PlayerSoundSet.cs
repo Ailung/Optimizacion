@@ -1,4 +1,5 @@
 using System;
+using UnityEngine;
 
 namespace Opti.Game.Config
 {
@@ -12,6 +13,8 @@ namespace Opti.Game.Config
         public SoundCue levelUp;
         public SoundCue pickupExperience;
         public SoundCue pickupHeal;
+        [Tooltip("Tomar un pergamino (imán, escudo, agua bendita o reloj de arena).")]
+        public SoundCue powerUpUsed;
         public WeaponSound[] weapons;
     }
 }

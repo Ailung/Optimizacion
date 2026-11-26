@@ -15,7 +15,7 @@ MonoBehaviour:
   kind: 1
   displayName: Cuchillos
   description: "Lanza cuchillos al enemigo m\xE1s cercano."
-  projectilePrefab: {fileID: 2402490031644724601, guid: 88b4d1847c95e964095d0b4dd56f776a, type: 3}
+  projectilePrefab: {fileID: 1737686705020750494, guid: 88b4d1847c95e964095d0b4dd56f776a, type: 3}
   damage: 8
   cooldown: 1.2
   range: 0

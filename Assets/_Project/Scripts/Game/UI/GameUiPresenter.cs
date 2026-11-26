@@ -54,6 +54,7 @@ namespace Opti.Game.UI
         private readonly Action<EliteSpawned> _onElite;
         private readonly Action<PickupCollected> _onPickup;
         private readonly Action<PlayerShieldChanged> _onShield;
+        private readonly Action<PowerUpUsed> _onPowerUpUsed;
 
         public GameUiPresenter(UiSkin skin, WaveConfig waves, UpgradeCatalog catalog, IGameFlow flow,
             IUpgradeSelection upgrades, IRoundClock clock, IEventBus events, IUpdateScheduler scheduler, Scene scene)
@@ -116,17 +117,31 @@ namespace Opti.Game.UI
             events.Subscribe(_onElite);
             events.Subscribe(_onPickup);
             events.Subscribe(_onShield);
+            _onPowerUpUsed = OnPowerUpUsed;
+            events.Subscribe(_onPowerUpUsed);
 
             OnStateChanged(flow.State);
         }
 
         private void OnPickup(PickupCollected e)
         {
-            switch (e.Kind)
+            if (e.Kind == PickupKind.Heal)
+                _hud.Toasts.Push()?.SetText("Curación", _palette.powerUps.heal);
+        }
+
+        private void OnPowerUpUsed(PowerUpUsed e)
+            => _hud.Toasts.Push()?.SetText(UsedText(e.Kind), _palette.powerUps.Get(e.Kind));
+
+        // Textos constantes: no se arma ningún string en gameplay.
+        private static string UsedText(PickupKind kind)
+        {
+            switch (kind)
             {
-                case PickupKind.Heal: _hud.Toasts.Push()?.SetText("Curación", _palette.waxRed); break;
-                case PickupKind.Magnet: _hud.Toasts.Push()?.SetText("Imán: las gemas vienen a vos", _palette.ink); break;
-                case PickupKind.Shield: _hud.Toasts.Push()?.SetText("Escudo protector", _palette.waxBlue); break;
+                case PickupKind.Magnet: return "Imán: las almas vienen a vos";
+                case PickupKind.Shield: return "Escudo protector";
+                case PickupKind.HolyWater: return "¡Agua bendita!";
+                case PickupKind.Hourglass: return "El tiempo se detiene";
+                default: return string.Empty;
             }
         }
 
@@ -174,6 +189,7 @@ namespace Opti.Game.UI
             _events.Unsubscribe(_onElite);
             _events.Unsubscribe(_onPickup);
             _events.Unsubscribe(_onShield);
+            _events.Unsubscribe(_onPowerUpUsed);
             _loadout.Dispose();
 
             // No se ocultan las pantallas: al cerrar la escena Unity puede haber destruido ya los Canvas

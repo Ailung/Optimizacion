@@ -31,6 +31,9 @@ namespace Opti.Game.Enemies
         private const float RecycleMargin = 2f;
         /// <summary>Segundos que el cuerpo queda en el piso después de terminar "Morir", antes de volver al pool.</summary>
         private const float CorpseHoldSeconds = 0.4f;
+        private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        /// <summary>Tinte de los enemigos congelados por el reloj de arena.</summary>
+        private static readonly Color FrozenTint = new Color(0.55f, 0.75f, 1f, 1f);
 
         private readonly IPlayerTarget _player;
         private readonly IVfxService _vfx;
@@ -47,8 +50,11 @@ namespace Opti.Game.Enemies
         /// <summary>Muertos reproduciendo "Morir": fuera de la grilla y del juego, esperando volver al pool.</summary>
         private readonly List<EnemyEntity> _dying;
         private readonly SpatialGrid<EnemyEntity> _grid = new SpatialGrid<EnemyEntity>(2f);
+        private readonly MaterialPropertyBlock _frozenBlock = new MaterialPropertyBlock();
         private int _frame;
         private int _alive;
+        /// <summary>Segundos que quedan del reloj de arena. Mientras es mayor a 0 ningún enemigo se mueve ni ataca.</summary>
+        private float _freezeLeft;
 
         /// <param name="navigation">Opcional: sin campo de navegación los enemigos van en línea recta.</param>
         public EnemySystem(EnemyConfig[] configs, WaveConfig waves, IPlayerTarget player, IVfxService vfx,
@@ -91,6 +97,8 @@ namespace Opti.Game.Enemies
                 _pools[config.kind] = pool;
             }
 
+            _frozenBlock.SetColor(BaseColorId, FrozenTint);
+            events.Subscribe<EnemiesFrozen>(OnFrozen);
             scheduler.Register(this, UpdateRegistration.EveryFrame(UpdateOrder.Enemies));
         }
 
@@ -124,6 +132,7 @@ namespace Opti.Game.Enemies
             enemy.Transform.localScale = Vector3.one * scale;
             enemy.Transform.position = enemy.Position;
             StartWalking(enemy, Random.value);
+            SetFrozenLook(enemy, _freezeLeft > 0f);
 
             _active.Add(enemy);
             _alive++;
@@ -137,6 +146,18 @@ namespace Opti.Game.Enemies
             _frame++;
             RemoveDead();
             TickDying(deltaTime);
+
+            if (_freezeLeft > 0f)
+            {
+                _freezeLeft -= deltaTime;
+                if (_freezeLeft > 0f)
+                {
+                    // Congelados: nadie se mueve ni ataca, pero la grilla se rehace para sacar a los muertos.
+                    RebuildGrid();
+                    return;
+                }
+                Unfreeze();
+            }
 
             var playerPosition = _player.Position;
             var halfExtents = _waves.arenaHalfExtents;
@@ -319,6 +340,7 @@ namespace Opti.Game.Enemies
             enemy.View.SetActive(true);
             // Al reactivarse, el Animator vuelve a su estado por defecto (Caminar).
             StartWalking(enemy, Random.value);
+            SetFrozenLook(enemy, _freezeLeft > 0f);
             return true;
         }
 
@@ -339,6 +361,8 @@ namespace Opti.Game.Enemies
         {
             enemy.Alive = false;
             _alive--;
+            if (_freezeLeft > 0f)
+                SetFrozenLook(enemy, false); // El cuerpo cae con su color y su animación normales.
 
             // Solo las muertes a manos del jugador se animan: la explosión del kamikaze lo hace desaparecer.
             if (byPlayer && enemy.Animator != null && enemy.DeathDuration > 0f)
@@ -403,6 +427,45 @@ namespace Opti.Game.Enemies
                 _dying.RemoveAt(last);
                 _pools[enemy.Config.kind].Release(enemy); // onRelease oculta la vista.
             }
+        }
+
+        private void OnFrozen(EnemiesFrozen e)
+        {
+            if (e.Duration <= 0f)
+                return;
+            var wasFrozen = _freezeLeft > 0f;
+            _freezeLeft = Mathf.Max(_freezeLeft, e.Duration);
+            if (wasFrozen)
+                return;
+            for (var i = 0; i < _active.Count; i++)
+            {
+                var enemy = _active[i];
+                if (enemy.Alive && !enemy.Parked)
+                    SetFrozenLook(enemy, true);
+            }
+        }
+
+        private void Unfreeze()
+        {
+            _freezeLeft = 0f;
+            for (var i = 0; i < _active.Count; i++)
+            {
+                if (_active[i].Alive)
+                    SetFrozenLook(_active[i], false);
+            }
+        }
+
+        /// <summary>
+        /// Congelado: Animator detenido y tinte azul pálido con un MaterialPropertyBlock (no instancia materiales).
+        /// Al descongelar se saca el bloque, así los enemigos vuelven al SRP Batcher.
+        /// </summary>
+        private void SetFrozenLook(EnemyEntity enemy, bool frozen)
+        {
+            if (enemy.Animator != null)
+                enemy.Animator.speed = frozen ? 0f : 1f;
+            var renderers = enemy.Renderers;
+            for (var i = 0; i < renderers.Length; i++)
+                renderers[i].SetPropertyBlock(frozen ? _frozenBlock : null);
         }
 
         /// <summary>Arranca el ciclo de caminar desde un punto al azar, así una oleada no camina sincronizada.</summary>

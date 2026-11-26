@@ -15,7 +15,7 @@ MonoBehaviour:
   kind: 2
   displayName: Orbes
   description: Orbes que giran a tu alrededor.
-  projectilePrefab: {fileID: 3588041874206831817, guid: 66a4cf43234f5e84c9edf1136a25948d, type: 3}
+  projectilePrefab: {fileID: 5491395204191579151, guid: 66a4cf43234f5e84c9edf1136a25948d, type: 3}
   damage: 6
   cooldown: 0.5
   range: 2.6
