@@ -43,10 +43,11 @@ Bootstrap (MonoBehaviour: solo Awake/OnDestroy, 1 campo SceneReferences)
         └── Dispose() al destruir la escena
 ```
 
-- **Loop:** cada sistema se registra en su constructor, p. ej. `scheduler.Register(this, UpdateRegistration.EveryFrame(UpdateOrder.Enemies));`. Una registración define fase (Update/Fixed/Late), orden (`UpdateOrder`: Input → Player → Waves → Enemies → Projectiles → Combat → Pickups → VFX → Audio → Camera → UI), intervalo (`Every(0.25f, …)` para lo no frecuente) y si es pausable.
+- **Loop:** cada sistema se registra en su constructor, p. ej. `scheduler.Register(this, UpdateRegistration.EveryFrame(UpdateOrder.Enemies));`. Una registración define fase (Update/Fixed/Late), orden (`UpdateOrder`: Input → Player → Waves → Navigation → Enemies → Projectiles → Combat → Pickups → VFX → Audio → Camera → UI), intervalo (`Every(0.25f, …)` para lo no frecuente) y si es pausable.
 - **Pausa:** `PauseService` con motivos acumulables (menú, Esc, level-up, game over); pone `Time.timeScale = 0`. La UI no es pausable.
 - **Eventos:** `EventBus` tipado con eventos `struct` (sin GC), definidos en `Game/Events/GameEvents.cs`.
 - **Colisiones:** por distancia sobre `SpatialGrid` (celdas de 2 m). Enemigos, balas y gemas no tienen Collider ni Rigidbody.
+- **Navegación:** `NavigationField` mide el mapa una vez (grilla de alturas de 1 m) y hace un BFS desde el jugador: los enemigos rodean barandas y suben escaleras sin NavMesh. Se configura en `LevelConfig` (asignado en el Bootstrap junto con las luces que parpadean); sin él, línea recta + raycast al piso.
 - **Config:** todos los números del juego están en ScriptableObjects (`Generated/Config`), no en código.
 - **UI:** UI Toolkit (`UI/GameUI.uxml` + `.uss`), manejada por `GameUiPresenter` (C# puro, refresca 4 veces por segundo con dirty flag).
 - **Audio:** C# puro, sin MonoBehaviour. Los sistemas de gameplay solo publican eventos; `PlayerAudio`, `EnemyAudio`, `WorldAudio` y `MusicDirector` los traducen a sonidos. `SfxService` tiene un pool fijo de AudioSources por canal (`VoiceAllocator`: voz libre O(1), robo por importancia O(log n)) y `CrossfadeTrackPlayer` maneja música y ambiente. Todo se configura en `AudioConfig` + `SoundCue` (ScriptableObjects). Sin `AudioConfig` en `GameConfig`, el juego corre en silencio.
@@ -66,7 +67,7 @@ Assets/_Project/
     Game/Audio/           SfxService, VoiceAllocator, CrossfadeTrackPlayer, MusicDirector, Player/Enemy/WorldAudio
     Game/Player/          PlayerSystem, PlayerStats
     Game/Enemies/         EnemySystem + IEnemyBehaviour (Melee, Ranged, Kamikaze)
-    Game/Spatial/         SpatialGrid
+    Game/Spatial/         SpatialGrid, NavigationField (flow field), SpawnRing
     Game/Combat/          CombatService, DestructibleSystem
     Game/Projectiles/     ProjectileSystem
     Game/Weapons/         WeaponSystem, WeaponBase, Tajo/Cuchillos/Orbes/Rayo, AutoAim
@@ -74,10 +75,10 @@ Assets/_Project/
     Game/Waves/           RoundSystem
     Game/Flow/            GameFlow (menú → jugando ⇄ pausa → victoria/derrota)
     Game/UI/              GameUiPresenter
-    Game/View/            CameraFollowSystem y feedback visual
+    Game/View/            CameraFollowSystem, feedback visual y LightFlickerSystem
     Game/Vfx/             VfxService
   UI/                     GameUI.uxml, GameUI.uss
-  Editor/                 (asmdef Opti.Editor) PlaceholderSceneBuilder
+  Editor/                 (asmdef Opti.Editor) PlaceholderSceneBuilder, DungeonArenaBuilder, DungeonMaterials, SanctuaryLighting
   Tests/EditMode/         (asmdef Opti.Tests.EditMode) tests NUnit del core
   Generated/              salida del menú de escena de prueba (se regenera)
 Docs/                     GuiaDelCodigo.md, Arquitectura.md, TecnicasDeOptimizacion.md, SubirAssets.md
@@ -114,7 +115,9 @@ Docs/                     GuiaDelCodigo.md, Arquitectura.md, TecnicasDeOptimizac
 ## Probar en Unity (lo hace Alan)
 
 1. Abrir con Unity `6000.3.13f1`.
-2. Menú **Opti > Crear escena de prueba**: genera `Assets/_Project/Scenes/Game.unity` (y la agrega al Build), con mapa con alturas, barriles, jugador, luces con sombras, prefabs, partículas, materiales, sonidos placeholder sintetizados (`Generated/Audio`) y todas las configs en `Assets/_Project/Generated`, y conecta todo al `Bootstrap`.
+2. Menú **Opti > Crear escena de prueba**: genera `Assets/_Project/Scenes/Game.unity` (y la agrega al Build), con mapa con alturas, barriles, jugador, luces con sombras, prefabs, partículas, materiales, sonidos placeholder sintetizados (`Generated/Audio`) y todas las configs en `Assets/_Project/Generated`, y conecta todo al `Bootstrap`. Si el Fantastic Dungeon Pack está importado, el mapa se arma con sus modelos (`DungeonArenaBuilder`); si no, con primitivas.
+   - Para cambiar solo el mapa de la escena abierta, sin regenerar nada más: **Opti > Mapa > Reconstruir mapa dungeon** (reemplaza el objeto `Arena`).
+   - Después de generar o reconstruir: **Opti > Mapa > Bakear luces y oclusión** (calcula el occlusion culling y lanza el bake de lightmaps; tarda unos minutos). Sin bake el sol se ve en tiempo real.
 3. Play en `Game.unity`. Para llegar rápido a rondas pesadas, bajar `roundDuration` en `WaveConfig`.
    - Para sumar solo el audio a una escena existente, sin regenerarla: **Opti > Audio > Agregar sonidos de prueba**. Crea clips, `SoundCue` y `AudioConfig` en `Assets/_Project/Audio/Placeholder` (fuera de `Generated/`) y los asigna al `GameConfig` del proyecto (o al seleccionado, si hay varios).
 4. Si un cambio agrega prefabs o configs nuevas, hay que volver a correr el menú (regenera `Generated/`; las configs personalizadas conviene duplicarlas fuera de esa carpeta).

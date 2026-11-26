@@ -47,7 +47,9 @@ namespace Opti.Editor
             // no ensucien la escena que el usuario tenía abierta.
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var config = CreateConfigs();
-            PopulateScene(scene, config);
+            var level = Save(New<LevelConfig>(), "LevelConfig");
+            level.decorLayer = DungeonArenaBuilder.DecorLayer;
+            PopulateScene(scene, config, level);
 
             AssetDatabase.SaveAssets();
             Debug.Log($"[Opti] Escena de prueba creada en {ScenePath}.");
@@ -219,10 +221,22 @@ namespace Opti.Editor
             return SavePrefab(root, name);
         }
 
-        /// <summary>Barril con el pivote en la base, sin Collider: los golpes se resuelven por distancia.</summary>
+        /// <summary>
+        /// Barril con el pivote en la base, sin Collider: los golpes se resuelven por distancia.
+        /// Con el Fantastic Dungeon Pack importado usa su barril de madera; si no, un cilindro.
+        /// </summary>
         private static GameObject CreateBarrelPrefab(string name, Color color)
         {
             var root = new GameObject(name);
+            var model = DungeonArenaBuilder.CreateBreakableBarrelModel();
+            if (model != null)
+            {
+                // El barril del pack mide ~0,85 m: se agranda para que se lea como objetivo entre los enemigos.
+                model.transform.SetParent(root.transform, false);
+                model.transform.localScale = Vector3.one * 1.3f;
+                return SavePrefab(root, name);
+            }
+
             CreatePrimitive(PrimitiveType.Cylinder, root.transform, GetMaterial("Barrel", color, false),
                 new Vector3(0.9f, 0.6f, 0.9f), new Vector3(0f, 0.6f, 0f));
             return SavePrefab(root, name);
@@ -383,26 +397,32 @@ namespace Opti.Editor
 
         // ---------------------------------------------------------------- escena
 
-        private static void PopulateScene(Scene scene, GameConfig config)
+        private static void PopulateScene(Scene scene, GameConfig config, LevelConfig level)
         {
+            var dungeon = DungeonArenaBuilder.IsAvailable;
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = new Color(0.35f, 0.38f, 0.45f);
+            // En el dungeon el ambiente es más oscuro: el GI baked, los braseros y las antorchas ponen el resto.
+            RenderSettings.ambientLight = dungeon ? new Color(0.22f, 0.24f, 0.3f) : new Color(0.35f, 0.38f, 0.45f);
 
             var sun = new GameObject("Directional Light").AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.shadows = LightShadows.Soft;
-            sun.intensity = 1.3f;
+            sun.intensity = dungeon ? 0.9f : 1.3f;
             sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+            SanctuaryLighting.ConfigureScene(sun);
+
+            // Con el dungeon el jugador arranca arriba del santuario: la cámara mantiene el mismo encuadre relativo.
+            var spawn = dungeon ? DungeonArenaBuilder.PlayerSpawn : new Vector3(0f, 0.1f, 0f);
 
             var cameraObject = new GameObject("Main Camera") { tag = "MainCamera" };
             var camera = cameraObject.AddComponent<Camera>();
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.1f, 0.12f, 0.16f);
             cameraObject.AddComponent<AudioListener>();
-            cameraObject.transform.SetPositionAndRotation(new Vector3(0f, 18f, -13f), Quaternion.Euler(55f, 0f, 0f));
+            cameraObject.transform.SetPositionAndRotation(spawn + new Vector3(0f, 17.9f, -13f), Quaternion.Euler(55f, 0f, 0f));
 
-            BuildArena(config.waves.arenaHalfExtents);
-            var player = BuildPlayer();
+            var flickerLights = BuildArena(config.waves.arenaHalfExtents);
+            var player = BuildPlayer(spawn);
             var ui = BuildUi();
 
             var bootstrap = new GameObject("Bootstrap").AddComponent<Bootstrap.Bootstrap>();
@@ -411,14 +431,21 @@ namespace Opti.Editor
             serialized.FindProperty("references.player").objectReferenceValue = player;
             serialized.FindProperty("references.camera").objectReferenceValue = camera;
             serialized.FindProperty("references.ui").objectReferenceValue = ui;
+            serialized.FindProperty("references.level").objectReferenceValue = level;
+            DungeonArenaBuilder.AssignLights(serialized.FindProperty("references.flickerLights"), flickerLights);
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
         }
 
-        private static void BuildArena(Vector2 halfExtents)
+        /// <summary>Arma el mapa y devuelve las luces que parpadean (vacío en el mapa de primitivas).</summary>
+        private static Light[] BuildArena(Vector2 halfExtents)
         {
+            // Con el Fantastic Dungeon Pack importado se arma el Santuario con sus modelos.
+            if (DungeonArenaBuilder.IsAvailable)
+                return DungeonArenaBuilder.CollectFlickerLights(DungeonArenaBuilder.Build(halfExtents));
+
             var parent = new GameObject("Arena").transform;
             var ground = GetMaterial("Ground", new Color(0.32f, 0.42f, 0.3f), false);
             var stone = GetMaterial("Stone", new Color(0.5f, 0.5f, 0.55f), false);
@@ -450,12 +477,14 @@ namespace Opti.Editor
                     new Vector3(4f, 0.5f, Mathf.Sqrt(rampLength * rampLength + height * height)),
                     Quaternion.Euler(-angle, 0f, 0f));
             }
+
+            return new Light[0];
         }
 
-        private static CharacterController BuildPlayer()
+        private static CharacterController BuildPlayer(Vector3 spawn)
         {
             var player = new GameObject("Player") { layer = IgnoreRaycastLayer };
-            player.transform.position = new Vector3(0f, 0.1f, 0f);
+            player.transform.position = spawn;
             var controller = player.AddComponent<CharacterController>();
             controller.center = new Vector3(0f, 1f, 0f);
             controller.height = 2f;

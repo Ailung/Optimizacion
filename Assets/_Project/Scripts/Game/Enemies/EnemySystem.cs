@@ -14,7 +14,9 @@ namespace Opti.Game.Enemies
     /// <summary>
     /// Toda la lógica de enemigos en un solo sistema: movimiento, separación, altura del terreno,
     /// ataques (delegados a IEnemyBehaviour), daño, muerte y respawn de los que quedan lejos.
-    /// Los enemigos no tienen MonoBehaviours.
+    /// Los enemigos no tienen MonoBehaviours ni física: con un <see cref="INavigationField"/> siguen el flow field
+    /// (rodean barandas y suben por las escaleras), no suben escalones altos y toman la altura de la grilla;
+    /// sin él, vuelven al comportamiento original (línea recta y raycast al piso).
     /// </summary>
     public sealed class EnemySystem : IUpdatable, IEnemySpawner, IEnemyRegistry, IEnemyActions
     {
@@ -22,11 +24,14 @@ namespace Opti.Game.Enemies
         private const float SeparationStrength = 4f;
         private const int GroundUpdateStride = 4;
         private const float GroundProbeHeight = 6f;
+        /// <summary>Cada cuántos frames revisa cada enemigo si tiene camino recto al jugador (se reparte entre frames).</summary>
+        private const int DirectPathStride = 4;
         /// <summary>Margen mínimo entre el borde exterior del anillo de spawn y la distancia de reubicación.</summary>
         private const float RecycleMargin = 2f;
 
         private readonly IPlayerTarget _player;
         private readonly IVfxService _vfx;
+        private readonly INavigationField _navigation;
         private readonly IEventBus _events;
         private readonly WaveConfig _waves;
         private readonly Dictionary<EnemyKind, EnemyConfig> _configs = new Dictionary<EnemyKind, EnemyConfig>();
@@ -40,11 +45,13 @@ namespace Opti.Game.Enemies
         private int _frame;
         private int _alive;
 
+        /// <param name="navigation">Opcional: sin campo de navegación los enemigos van en línea recta.</param>
         public EnemySystem(EnemyConfig[] configs, WaveConfig waves, IPlayerTarget player, IVfxService vfx,
-            IEventBus events, IUpdateScheduler scheduler, Transform poolRoot)
+            INavigationField navigation, IEventBus events, IUpdateScheduler scheduler, Transform poolRoot)
         {
             _player = player;
             _vfx = vfx;
+            _navigation = navigation;
             _events = events;
             _waves = waves;
             _active = new List<EnemyEntity>(waves.maxAliveEnemies);
@@ -103,9 +110,10 @@ namespace Opti.Game.Enemies
             enemy.AttackTimer = config.attackCooldown;
             enemy.Alive = true;
             enemy.Parked = false;
+            enemy.DirectPath = false;
+            position = PlaceOnGround(position);
             enemy.Position = position;
-            enemy.GroundHeight = SampleGround(position, position.y);
-            enemy.Position.y = enemy.GroundHeight;
+            enemy.GroundHeight = position.y;
             enemy.Transform.localScale = Vector3.one * scale;
             enemy.Transform.position = enemy.Position;
 
@@ -150,15 +158,27 @@ namespace Opti.Game.Enemies
                 if (!enemy.Alive) // Un kamikaze puede explotar dentro de su Tick.
                     continue;
 
+                if (_navigation != null)
+                    velocity = Steer(enemy, velocity, playerPosition, i);
+
                 velocity += Separation(enemy) * SeparationStrength;
 
                 var position = enemy.Position + velocity * deltaTime;
                 position.x = Mathf.Clamp(position.x, -halfExtents.x, halfExtents.x);
                 position.z = Mathf.Clamp(position.z, -halfExtents.y, halfExtents.y);
 
-                // El raycast al piso se reparte entre frames: cada enemigo lo hace 1 de cada N frames.
-                if ((i + _frame) % GroundUpdateStride == 0)
+                if (_navigation != null)
+                {
+                    // Sin colliders: el campo frena los pasos inválidos (desliza contra el borde) y da la altura.
+                    // Es una lectura de array, así que se hace todos los frames en lugar del raycast repartido.
+                    position = _navigation.ConstrainMove(enemy.Position, position);
+                    enemy.GroundHeight = _navigation.HeightAt(position, enemy.GroundHeight);
+                }
+                else if ((i + _frame) % GroundUpdateStride == 0)
+                {
+                    // El raycast al piso se reparte entre frames: cada enemigo lo hace 1 de cada N frames.
                     enemy.GroundHeight = SampleGround(position, enemy.GroundHeight);
+                }
                 position.y = Mathf.Lerp(position.y, enemy.GroundHeight, Mathf.Min(1f, 12f * deltaTime));
 
                 var look = playerPosition - position;
@@ -271,12 +291,12 @@ namespace Opti.Game.Enemies
                 return false;
 
             var enemy = _parked.Dequeue();
-            var position = SpawnRing.SampleInArc(_player.Position, _player.Facing, _waves.recycle.aheadArcDegrees,
-                _waves.spawnDistance, _waves.arenaHalfExtents);
-            enemy.GroundHeight = SampleGround(position, position.y);
-            position.y = enemy.GroundHeight;
+            var position = PlaceOnGround(SpawnRing.SampleInArc(_player.Position, _player.Facing,
+                _waves.recycle.aheadArcDegrees, _waves.spawnDistance, _waves.arenaHalfExtents));
+            enemy.GroundHeight = position.y;
             enemy.Position = position;
             enemy.Parked = false;
+            enemy.DirectPath = false;
             enemy.Transform.position = position;
             enemy.View.SetActive(true);
             return true;
@@ -367,6 +387,38 @@ namespace Opti.Game.Enemies
                 if (enemy.Alive && !enemy.Parked)
                     _grid.Insert(enemy, enemy.Position);
             }
+        }
+
+        /// <summary>
+        /// Corrige la velocidad de ir hacia el jugador cuando la recta está bloqueada (baranda, columnas, la plataforma
+        /// vista desde abajo): conserva la rapidez que pidió el comportamiento y toma la dirección del flow field.
+        /// Alejarse (el enemigo a distancia que retrocede) no se toca.
+        /// </summary>
+        private Vector3 Steer(EnemyEntity enemy, Vector3 velocity, Vector3 playerPosition, int index)
+        {
+            if ((index + _frame) % DirectPathStride == 0)
+                enemy.DirectPath = _navigation.HasLineOfSight(enemy.Position, playerPosition);
+            if (enemy.DirectPath)
+                return velocity;
+
+            var toPlayerX = playerPosition.x - enemy.Position.x;
+            var toPlayerZ = playerPosition.z - enemy.Position.z;
+            if (velocity.x * toPlayerX + velocity.z * toPlayerZ <= 0f)
+                return velocity;
+            if (!_navigation.TryGetDirection(enemy.Position, out var direction))
+                return velocity;
+
+            var speed = Mathf.Sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
+            return new Vector3(direction.x * speed, velocity.y, direction.z * speed);
+        }
+
+        /// <summary>Apoya un punto de spawn en el piso: en una celda caminable y alcanzable si hay campo, o con raycast.</summary>
+        private Vector3 PlaceOnGround(Vector3 position)
+        {
+            if (_navigation != null)
+                return _navigation.NearestWalkable(position);
+            position.y = SampleGround(position, position.y);
+            return position;
         }
 
         private static float SampleGround(Vector3 position, float fallback)

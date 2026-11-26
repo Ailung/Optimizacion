@@ -32,6 +32,8 @@ namespace Opti.Game.Enemies
         /// <summary>Quedó lejos del jugador: está oculto y fuera de la grilla esperando su turno de respawn.</summary>
         public bool Parked;
         public bool Elite;
+        /// <summary>La recta hasta el jugador está libre (se recalcula cada pocos frames): no hace falta el flow field.</summary>
+        public bool DirectPath;
         public int Experience;
     }
 }

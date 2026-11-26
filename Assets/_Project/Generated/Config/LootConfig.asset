@@ -12,12 +12,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8387daeddba74f0ebb9c8765d6bba2e0, type: 3}
   m_Name: LootConfig
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.LootConfig
-  barrelPrefab: {fileID: 2255614038650128736, guid: f2c1a600e035adf41bdfdc2f9696d5bb, type: 3}
-  magnetPickupPrefab: {fileID: 3703872469838426575, guid: 9d2a29da0f99f3b48a41c9c5e91601a5, type: 3}
-  shieldPickupPrefab: {fileID: 9173435601170384921, guid: 249f9659e9b1ca74dbbbb22b14374a76, type: 3}
-  shieldVisualPrefab: {fileID: 4885076015108866033, guid: da287ad55c3071549867a8b8a5866b56, type: 3}
+  barrelPrefab: {fileID: 8823964172936209541, guid: f2c1a600e035adf41bdfdc2f9696d5bb, type: 3}
+  magnetPickupPrefab: {fileID: 4196951848658986999, guid: 9d2a29da0f99f3b48a41c9c5e91601a5, type: 3}
+  shieldPickupPrefab: {fileID: 1828514999860559995, guid: 249f9659e9b1ca74dbbbb22b14374a76, type: 3}
+  shieldVisualPrefab: {fileID: 1447487464475283263, guid: da287ad55c3071549867a8b8a5866b56, type: 3}
   barrels:
-    spawnInterval: 10
+    spawnInterval: 5
     maxAlive: 6
     spawnDistance: {x: 12, y: 22}
     despawnDistance: 40
