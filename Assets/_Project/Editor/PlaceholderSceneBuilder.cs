@@ -20,6 +20,7 @@ namespace Opti.Editor
         private const string PrefabsPath = Root + "/Prefabs";
         private const string ConfigPath = Root + "/Config";
         private const string AudioPath = Root + "/Audio";
+        private const string MeshesPath = Root + "/Meshes";
         private const string ScenePath = "Assets/_Project/Scenes/Game.unity";
         private const int IgnoreRaycastLayer = 2;
 
@@ -42,6 +43,7 @@ namespace Opti.Editor
             EditorFolders.Ensure(PrefabsPath);
             EditorFolders.Ensure(ConfigPath);
             EditorFolders.Ensure(AudioPath);
+            EditorFolders.Ensure(MeshesPath);
             EditorFolders.Ensure("Assets/_Project/Scenes");
 
             // La escena se crea antes que los prefabs para que las primitivas temporales
@@ -78,12 +80,19 @@ namespace Opti.Editor
             var knifeView = CreateGlowPrefab("Projectile_Knife", PrimitiveType.Cube, new Color(0.8f, 0.9f, 1f), new Vector3(0.12f, 0.12f, 0.7f));
             var orbView = CreateGlowPrefab("Projectile_Orb", PrimitiveType.Sphere, new Color(0.2f, 0.9f, 1f), Vector3.one * 0.6f);
             var enemyShotView = CreateGlowPrefab("Projectile_Enemy", PrimitiveType.Sphere, new Color(1f, 0.2f, 0.8f), Vector3.one * 0.4f);
-            var gemView = CreateGlowPrefab("Pickup_Experience", PrimitiveType.Cube, new Color(0.25f, 0.55f, 1f), Vector3.one * 0.3f);
-            var healView = CreateGlowPrefab("Pickup_Heal", PrimitiveType.Sphere, new Color(0.2f, 1f, 0.35f), Vector3.one * 0.5f);
-            var magnetView = CreateGlowPrefab("Pickup_Magnet", PrimitiveType.Capsule, new Color(1f, 0.25f, 0.3f), new Vector3(0.35f, 0.3f, 0.35f));
-            var shieldView = CreateGlowPrefab("Pickup_Shield", PrimitiveType.Cube, new Color(1f, 0.85f, 0.2f), new Vector3(0.45f, 0.45f, 0.12f));
+            // Almas de XP (3 tamaños) y pergaminos: un rollo con el sello del color de cada efecto (los mismos de la UI).
+            var soulSmall = PickupPrefabBuilder.CreateSoul("Pickup_Soul_Small", 0, MaterialsPath, PrefabsPath);
+            var soulMedium = PickupPrefabBuilder.CreateSoul("Pickup_Soul_Medium", 1, MaterialsPath, PrefabsPath);
+            var soulLarge = PickupPrefabBuilder.CreateSoul("Pickup_Soul_Large", 2, MaterialsPath, PrefabsPath);
+            var seals = new PowerUpColors();
+            var healView = PickupPrefabBuilder.CreateScroll("Pickup_Heal", seals.heal, MaterialsPath, MeshesPath, PrefabsPath);
+            var magnetView = PickupPrefabBuilder.CreateScroll("Pickup_Magnet", seals.magnet, MaterialsPath, MeshesPath, PrefabsPath);
+            var shieldView = PickupPrefabBuilder.CreateScroll("Pickup_Shield", seals.shield, MaterialsPath, MeshesPath, PrefabsPath);
+            var holyWaterView = PickupPrefabBuilder.CreateScroll("Pickup_HolyWater", seals.holyWater, MaterialsPath, MeshesPath, PrefabsPath);
+            var hourglassView = PickupPrefabBuilder.CreateScroll("Pickup_Hourglass", seals.hourglass, MaterialsPath, MeshesPath, PrefabsPath);
             var barrelView = CreateBarrelPrefab("Destructible_Barrel", new Color(0.55f, 0.35f, 0.18f));
-            var shieldAura = CreateShieldAuraPrefab("Shield_Aura", new Color(1f, 0.85f, 0.25f, 0.25f));
+            // Azul, el acento del jugador (antes era amarillo).
+            var shieldAura = CreateShieldAuraPrefab("Shield_Aura", new Color(0.35f, 0.55f, 1f, 0.25f));
 
             var player = Save(New<PlayerConfig>(), "PlayerConfig");
 
@@ -108,14 +117,17 @@ namespace Opti.Editor
                 Passive("Passive_AttackSpeed", PassiveKind.AttackSpeed, "Furia", "+12% velocidad de ataque.", 0.12f),
                 Passive("Passive_Damage", PassiveKind.Damage, "Filo", "+15% de daño.", 0.15f),
                 Passive("Passive_Pickup", PassiveKind.PickupRadius, "Imán", "+25% radio de recolección.", 0.25f),
-                // 5 niveles x 0.2 = suerte 1: los barriles pasan de 40/15/15/30 a 60/20/20/0 (curación/imán/escudo/nada).
+                // 5 niveles x 0.2 = suerte 1: los barriles pasan de 34/12/12/8/8/26 a 40/15/15/15/15/0
+                // (curación/imán/escudo/agua bendita/reloj/nada).
                 Passive("Passive_Luck", PassiveKind.Luck, "Trébol", "Los barriles sueltan más y mejores objetos.", 0.2f)
             };
             Save(catalog, "UpgradeCatalog");
 
             var progression = New<ProgressionConfig>();
-            progression.experienceGemPrefab = gemView;
+            progression.experienceGemPrefab = soulSmall;
             progression.healPickupPrefab = healView;
+            progression.gems.mediumPrefab = soulMedium;
+            progression.gems.largePrefab = soulLarge;
             Save(progression, "ProgressionConfig");
 
             var loot = New<LootConfig>();
@@ -123,6 +135,8 @@ namespace Opti.Editor
             loot.magnetPickupPrefab = magnetView;
             loot.shieldPickupPrefab = shieldView;
             loot.shieldVisualPrefab = shieldAura;
+            loot.powerUps.holyWaterPrefab = holyWaterView;
+            loot.powerUps.hourglassPrefab = hourglassView;
             Save(loot, "LootConfig");
 
             var vfx = New<VfxConfig>();
@@ -133,7 +147,9 @@ namespace Opti.Editor
                 Vfx(VfxKind.Explosion, CreateBurst("Vfx_Explosion", new Color(1f, 0.5f, 0.1f), 40, 9f, 0.6f, 0.35f, ParticleSystemShapeType.Sphere, true), 0.8f, 16),
                 Vfx(VfxKind.Slash, CreateBurst("Vfx_Slash", new Color(0.9f, 0.95f, 1f), 30, 7f, 0.25f, 0.18f, ParticleSystemShapeType.Cone, false), 0.4f, 8),
                 Vfx(VfxKind.Lightning, CreateBurst("Vfx_Lightning", new Color(0.6f, 0.8f, 1f), 30, 12f, 0.3f, 0.2f, ParticleSystemShapeType.Cone, true), 0.5f, 16),
-                Vfx(VfxKind.LevelUp, CreateBurst("Vfx_LevelUp", new Color(1f, 0.85f, 0.2f), 60, 6f, 1f, 0.25f, ParticleSystemShapeType.Sphere, false), 1.2f, 2)
+                Vfx(VfxKind.LevelUp, CreateBurst("Vfx_LevelUp", new Color(1f, 0.85f, 0.2f), 60, 6f, 1f, 0.25f, ParticleSystemShapeType.Sphere, false), 1.2f, 2),
+                Vfx(VfxKind.Collect, CreateBurst("Vfx_Collect", new Color(0.45f, 0.7f, 1f), 12, 3f, 0.35f, 0.12f, ParticleSystemShapeType.Sphere, false), 0.5f, 24),
+                Vfx(VfxKind.HolyBurst, CreateBurst("Vfx_HolyBurst", new Color(0.7f, 0.9f, 1f), 80, 16f, 0.6f, 0.3f, ParticleSystemShapeType.Circle, true), 0.8f, 2)
             };
             Save(vfx, "VfxConfig");
 
@@ -321,6 +337,8 @@ namespace Opti.Editor
             shape.angle = 35f;
             if (name == "Vfx_Lightning")
                 shape.rotation = new Vector3(-90f, 0f, 0f); // El cono apunta hacia arriba.
+            else if (shapeType == ParticleSystemShapeType.Circle)
+                shape.rotation = new Vector3(90f, 0f, 0f); // Anillo acostado en el piso: la onda sale hacia los costados.
 
             var renderer = root.GetComponent<ParticleSystemRenderer>();
             renderer.sharedMaterial = ParticleMaterial(name, color);

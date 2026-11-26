@@ -59,5 +59,17 @@ namespace Opti.Game.UI
                 default: return UiSpriteId.IconStar;
             }
         }
+
+        public static UiSpriteId Icon(PickupKind kind)
+        {
+            switch (kind)
+            {
+                case PickupKind.Heal: return UiSpriteId.IconHeart;
+                case PickupKind.Magnet: return UiSpriteId.IconMagnet;
+                case PickupKind.Shield: return UiSpriteId.IconShield;
+                case PickupKind.Hourglass: return UiSpriteId.IconHourglass;
+                default: return UiSpriteId.IconStar; // Agua bendita.
+            }
+        }
     }
 }
