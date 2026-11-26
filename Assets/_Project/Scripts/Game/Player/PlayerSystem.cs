@@ -45,13 +45,18 @@ namespace Opti.Game.Player
         public float Radius => _config.radius;
         public bool IsAlive => _health > 0f;
         public bool IsShielded => _shieldTimer > 0f;
+        /// <summary>Hay input de movimiento este frame (lo usa la animación: Quieto ⇄ Caminar).</summary>
+        public bool IsMoving { get; private set; }
 
         public void PublishHealth() => _events.Publish(new PlayerHealthChanged { Current = _health, Max = _stats.MaxHealth });
 
         public void Tick(float deltaTime)
         {
             if (!IsAlive)
+            {
+                IsMoving = false;
                 return;
+            }
 
             if (_invulnerableTimer > 0f)
                 _invulnerableTimer -= deltaTime;
@@ -65,7 +70,8 @@ namespace Opti.Game.Player
 
             var input = _input.Move;
             var planar = new Vector3(input.x, 0f, input.y);
-            if (planar.sqrMagnitude > 0.0001f)
+            IsMoving = planar.sqrMagnitude > 0.0001f;
+            if (IsMoving)
             {
                 _facing = planar.normalized;
                 _transform.rotation = Quaternion.LookRotation(_facing, Vector3.up);

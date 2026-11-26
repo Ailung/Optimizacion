@@ -7,6 +7,7 @@ using Opti.Game.Events;
 using Opti.Game.Player;
 using Opti.Game.Spatial;
 using Opti.Game.Vfx;
+using Opti.Game.View;
 using UnityEngine;
 
 namespace Opti.Game.Enemies
@@ -28,6 +29,8 @@ namespace Opti.Game.Enemies
         private const int DirectPathStride = 4;
         /// <summary>Margen mínimo entre el borde exterior del anillo de spawn y la distancia de reubicación.</summary>
         private const float RecycleMargin = 2f;
+        /// <summary>Segundos que el cuerpo queda en el piso después de terminar "Morir", antes de volver al pool.</summary>
+        private const float CorpseHoldSeconds = 0.4f;
 
         private readonly IPlayerTarget _player;
         private readonly IVfxService _vfx;
@@ -41,6 +44,8 @@ namespace Opti.Game.Enemies
         private readonly List<EnemyEntity> _cellBuffer = new List<EnemyEntity>(64);
         private readonly List<EnemyEntity> _nearestBuffer = new List<EnemyEntity>(64);
         private readonly Queue<EnemyEntity> _parked;
+        /// <summary>Muertos reproduciendo "Morir": fuera de la grilla y del juego, esperando volver al pool.</summary>
+        private readonly List<EnemyEntity> _dying;
         private readonly SpatialGrid<EnemyEntity> _grid = new SpatialGrid<EnemyEntity>(2f);
         private int _frame;
         private int _alive;
@@ -56,6 +61,7 @@ namespace Opti.Game.Enemies
             _waves = waves;
             _active = new List<EnemyEntity>(waves.maxAliveEnemies);
             _parked = new Queue<EnemyEntity>(waves.maxAliveEnemies); // Capacidad fija: Enqueue no aloca.
+            _dying = new List<EnemyEntity>(waves.maxAliveEnemies);
 
             _behaviours[EnemyKind.Melee] = new MeleeBehaviour();
             _behaviours[EnemyKind.Ranged] = new RangedBehaviour();
@@ -111,11 +117,13 @@ namespace Opti.Game.Enemies
             enemy.Alive = true;
             enemy.Parked = false;
             enemy.DirectPath = false;
+            enemy.Dying = false;
             position = PlaceOnGround(position);
             enemy.Position = position;
             enemy.GroundHeight = position.y;
             enemy.Transform.localScale = Vector3.one * scale;
             enemy.Transform.position = enemy.Position;
+            StartWalking(enemy, Random.value);
 
             _active.Add(enemy);
             _alive++;
@@ -128,6 +136,7 @@ namespace Opti.Game.Enemies
         {
             _frame++;
             RemoveDead();
+            TickDying(deltaTime);
 
             var playerPosition = _player.Position;
             var halfExtents = _waves.arenaHalfExtents;
@@ -157,6 +166,8 @@ namespace Opti.Game.Enemies
 
                 if (!enemy.Alive) // Un kamikaze puede explotar dentro de su Tick.
                     continue;
+
+                SetMoving(enemy, velocity.x * velocity.x + velocity.z * velocity.z > 0.04f);
 
                 if (_navigation != null)
                     velocity = Steer(enemy, velocity, playerPosition, i);
@@ -263,8 +274,15 @@ namespace Opti.Game.Enemies
                 Kill(enemy, true);
         }
 
+        public void MeleeHit(EnemyEntity enemy)
+        {
+            PlayAttack(enemy);
+            _player.ApplyDamage(enemy.Config.damage);
+        }
+
         public void FireProjectile(EnemyEntity enemy, Vector3 direction)
         {
+            PlayAttack(enemy);
             _events.Publish(new EnemyProjectileFired
             {
                 Origin = enemy.Position + Vector3.up,
@@ -299,6 +317,8 @@ namespace Opti.Game.Enemies
             enemy.DirectPath = false;
             enemy.Transform.position = position;
             enemy.View.SetActive(true);
+            // Al reactivarse, el Animator vuelve a su estado por defecto (Caminar).
+            StartWalking(enemy, Random.value);
             return true;
         }
 
@@ -318,8 +338,19 @@ namespace Opti.Game.Enemies
         private void Kill(EnemyEntity enemy, bool byPlayer)
         {
             enemy.Alive = false;
-            enemy.View.SetActive(false);
             _alive--;
+
+            // Solo las muertes a manos del jugador se animan: la explosión del kamikaze lo hace desaparecer.
+            if (byPlayer && enemy.Animator != null && enemy.DeathDuration > 0f)
+            {
+                enemy.Dying = true;
+                enemy.DeathTimer = enemy.DeathDuration + CorpseHoldSeconds;
+                enemy.Animator.Play(CharacterAnimation.Morir, 0, 0f);
+            }
+            else
+            {
+                enemy.View.SetActive(false);
+            }
 
             if (!byPlayer)
                 return;
@@ -349,8 +380,55 @@ namespace Opti.Game.Enemies
                 var last = _active.Count - 1;
                 _active[i] = _active[last];
                 _active.RemoveAt(last);
-                _pools[enemy.Config.kind].Release(enemy);
+                if (enemy.Dying)
+                    _dying.Add(enemy); // La vista se devuelve al pool cuando termina "Morir".
+                else
+                    _pools[enemy.Config.kind].Release(enemy);
             }
+        }
+
+        /// <summary>Descuenta el tiempo de los que están muriendo y devuelve al pool los que terminaron.</summary>
+        private void TickDying(float deltaTime)
+        {
+            for (var i = _dying.Count - 1; i >= 0; i--)
+            {
+                var enemy = _dying[i];
+                enemy.DeathTimer -= deltaTime;
+                if (enemy.DeathTimer > 0f)
+                    continue;
+
+                enemy.Dying = false;
+                var last = _dying.Count - 1;
+                _dying[i] = _dying[last];
+                _dying.RemoveAt(last);
+                _pools[enemy.Config.kind].Release(enemy); // onRelease oculta la vista.
+            }
+        }
+
+        /// <summary>Arranca el ciclo de caminar desde un punto al azar, así una oleada no camina sincronizada.</summary>
+        private static void StartWalking(EnemyEntity enemy, float normalizedTime)
+        {
+            enemy.Moving = true;
+            if (enemy.Animator == null)
+                return;
+            enemy.Animator.SetBool(CharacterAnimation.Moving, true);
+            enemy.Animator.Play(CharacterAnimation.Caminar, 0, normalizedTime);
+        }
+
+        /// <summary>Quieto ⇄ Caminar: el parámetro se manda solo cuando cambia.</summary>
+        private static void SetMoving(EnemyEntity enemy, bool moving)
+        {
+            if (enemy.Moving == moving)
+                return;
+            enemy.Moving = moving;
+            if (enemy.Animator != null)
+                enemy.Animator.SetBool(CharacterAnimation.Moving, moving);
+        }
+
+        private static void PlayAttack(EnemyEntity enemy)
+        {
+            if (enemy.Animator != null)
+                enemy.Animator.Play(CharacterAnimation.Atacar, 0, 0f);
         }
 
         private Vector3 Separation(EnemyEntity enemy)

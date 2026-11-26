@@ -36,9 +36,9 @@ Assets/_Project/
     Game/Progression/       Experiencia, gemas/curaciones (PickupSystem) y UpgradeSystem
     Game/Waves/             RoundSystem: 20 rondas, curvas de dificultad, élite cada 5
     Game/Flow/              GameFlow: menú → jugando ⇄ pausa → victoria/derrota
-    Game/UI/                GameUiPresenter (UI Toolkit)
+    Game/UI/                GameUiPresenter + pantallas (Canvas uGUI armado por código)
     Game/View/              Cámara
-  UI/                       GameUI.uxml, GameUI.uss, tema runtime
+  UI/                       Sprites/ (PNG del atlas), Fonts/ (TTF), Skin/ (atlas, fuentes SDF y UiSkin generados)
   Editor/                   Menú "Opti > Crear escena de prueba"
   Tests/EditMode/           Tests del core (Window > General > Test Runner)
 ```
@@ -56,6 +56,7 @@ Enemigos, proyectiles, gemas y efectos no tienen scripts: sus GameObjects son so
 - **Barriles y power-ups:** el mapa arranca sin barriles. `DestructibleSystem` hace aparecer uno cada `barrels.spawnInterval` segundos (10 por defecto) alrededor del jugador, hasta `barrels.maxAlive` a la vez, y devuelve al pool los que quedan a más de `barrels.despawnDistance`. Al romperse, `PickupSystem` sortea con `LootTable` qué suelta: curación 40%, imán 15% (todas las gemas de XP vuelan al jugador), escudo 15% (`shieldDuration` segundos sin recibir daño) o nada 30%. La pasiva **Suerte** (Trébol, +0.2 por nivel) interpola linealmente hasta 60/20/20/0 en su nivel máximo. Todo se configura en `LootConfig`.
 - **Armas:** el jugador arranca con el Tajo (melee automático cada 2,5 s). Al subir de nivel se pausa el juego y se elige 1 de 3 opciones entre armas nuevas, mejoras y pasivas. Cada upgrade llega hasta nivel 5, y se pueden tener como máximo 5 upgrades distintos (el Tajo no cuenta).
 - **Comunicación:** `EnemySystem` no conoce a la UI ni a los pickups. Publica `EnemyKilled` y cada interesado se suscribe. Los enemigos a distancia publican `EnemyProjectileFired`, y `ProjectileSystem` lo escucha.
+- **Animación de personajes:** los modelos traen un `Animator` (componente de Unity, no un MonoBehaviour propio) con los estados `Quieto`, `Caminar`, `Atacar` y `Morir` y el parámetro bool `Moving`. Ningún script vive en la vista: `EnemySystem` manda `Moving` solo cuando cambia, dispara `Atacar` en el golpe melee y en el disparo, y en una muerte a manos del jugador reproduce `Morir` y recién devuelve la vista al pool cuando termina el clip (la explosión del kamikaze lo oculta en el acto). `PlayerAnimationSystem` hace lo mismo con el jugador: el Tajo va en una capa de torso para que las piernas sigan caminando, y al morir el Animator pasa a tiempo real porque la derrota pausa el juego. Los hashes están en `CharacterAnimation`. Sin Animator (las primitivas de prueba) todo sigue funcionando sin animar.
 - **Audio:** ningún sistema de gameplay conoce al audio. Ver la sección [Audio](#audio).
 - **Para probar rápido:** bajá `roundDuration` en `WaveConfig` (por ejemplo a 10 s) para llegar a las rondas pesadas y perfilar.
 

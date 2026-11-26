@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Enemy_Kamikaze
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.EnemyConfig
   kind: 2
-  prefab: {fileID: 7270007996437281707, guid: 3e2d01af775bdfc4a80843d7cfcc0979, type: 3}
+  prefab: {fileID: 2318701391227044216, guid: 56e96480b0b61a946b72f16a6202b3f4, type: 3}
   maxHealth: 5
   moveSpeed: 6.5
   damage: 20

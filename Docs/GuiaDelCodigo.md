@@ -93,7 +93,7 @@ Se usan pools para enemigos, proyectiles (los del jugador y los enemigos), gemas
 6. **PickupSystem** atrae las gemas cercanas y suma la XP, y aplica los power-ups de los barriles (curación, imán o escudo). **DestructibleSystem** (4 veces por segundo) hace aparecer un barril cada tanto y devuelve al pool los que quedaron lejos.
 7. **VfxService** devuelve al pool las partículas que terminaron. En la misma fase, **PlayerDamageFeedback** tiñe de rojo y hace parpadear al jugador después de un golpe (con `MaterialPropertyBlock`, sin instanciar materiales); fuera de un golpe no hace nada.
 8. **SfxService** libera las voces de audio que terminaron (solo esas, sin recorrer todas), y **CrossfadeTrackPlayer** avanza los fundidos de la música y del ambiente.
-9. **CameraFollowSystem** sigue al jugador (fase Late) y tiembla un instante cuando recibe daño. La UI suma un borde rojo que se desvanece con una transición de USS. Los tres escuchan el evento `PlayerDamaged`.
+9. **CameraFollowSystem** sigue al jugador (fase Late) y tiembla un instante cuando recibe daño. La UI suma un borde rojo en su propio Canvas que se desvanece con `CanvasRenderer.SetAlpha`. Los tres escuchan el evento `PlayerDamaged`.
 10. **GameUiPresenter** actualiza los textos, solo 4 veces por segundo y solo si algo cambió.
 
 ## 8. La grilla espacial (optimización de CPU)
@@ -117,11 +117,14 @@ Para saber qué enemigos tocó una bala, lo ingenuo es comparar la bala contra *
 
 Todos los números del juego están en assets de `Generated/Config`, no en el código: vida y velocidad de cada enemigo, curvas de dificultad, daño de las armas, XP por nivel, etc. Así cada script tiene 10 campos o menos, y se puede balancear el juego sin tocar código.
 
-## 11. UI (UI Toolkit)
+## 11. UI (Canvas uGUI, estilo "Pergamino de guerra")
 
-- `UI/GameUI.uxml` define los paneles: menú, HUD, pausa, level-up y resultado. `GameUI.uss` define los estilos.
-- `GameUiPresenter` es una clase C# pura que busca los elementos por nombre y los muestra u oculta según el estado de `GameFlow` (menú → jugando ⇄ pausa → victoria/derrota).
-- No necesita un MonoBehaviour propio ni campos en el Inspector.
+- La UI se arma **por código** al iniciar, a partir de un `UiSkin` (ScriptableObject con los sprites, las fuentes y los colores). La escena solo guarda la referencia al skin en el Bootstrap: no hay Canvas armados a mano ni referencias a cada botón.
+- `GameUiPresenter` (C# puro) crea las pantallas y muestra la que corresponde según `GameFlow`: `MainMenuScreen`, `HudScreen`, `LevelUpScreen`, `PauseScreen`, `ResultScreen` y `DamageFlashOverlay`.
+- Cada pantalla hereda de `UiScreen` y tiene **su propio Canvas**. Ocultarla **apaga el componente Canvas** (y el GraphicRaycaster), nunca el GameObject, y **desregistra su lógica** del UpdateManager.
+- Cartas de mejora, sellos del arsenal y avisos flotantes son vistas en **pool** (`PooledUiView` + `ObjectPool<T>`).
+- Los sprites están en un único **SpriteAtlas** y se tiñen con `Image.color`: rojo lacre para armas, azul para pasivas y escudo.
+- Para generar o regenerar los assets: **Opti > UI > Generar skin de UI** (también lo hace "Crear escena de prueba").
 
 ## 12. Audio
 

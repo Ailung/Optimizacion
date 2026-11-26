@@ -36,6 +36,7 @@ namespace Opti.Game.Progression
         private readonly PlayerStats _stats;
         private readonly IPlayerTarget _player;
         private readonly IPauseService _pause;
+        private readonly IEventBus _events;
         private readonly Dictionary<PassiveConfig, int> _passiveLevels = new Dictionary<PassiveConfig, int>();
         private readonly List<WeaponConfig> _ownedWeapons = new List<WeaponConfig>();
         private readonly List<UpgradeOption> _candidates = new List<UpgradeOption>(16);
@@ -50,6 +51,7 @@ namespace Opti.Game.Progression
             _stats = stats;
             _player = player;
             _pause = pause;
+            _events = events;
 
             if (catalog.startingWeapon != null)
                 weapons.Add(catalog.startingWeapon);
@@ -158,6 +160,10 @@ namespace Opti.Game.Progression
                     _weapons.Add(option.Weapon);
                     _ownedWeapons.Add(option.Weapon);
                 }
+                _events.Publish(new UpgradeApplied
+                {
+                    IsWeapon = true, Weapon = option.Weapon.kind, Level = option.NextLevel, Name = option.Weapon.displayName
+                });
                 return;
             }
 
@@ -165,6 +171,10 @@ namespace Opti.Game.Progression
             {
                 _passiveLevels[option.Passive] = option.NextLevel;
                 ApplyPassive(option.Passive);
+                _events.Publish(new UpgradeApplied
+                {
+                    Passive = option.Passive.kind, Level = option.NextLevel, Name = option.Passive.displayName
+                });
                 return;
             }
 

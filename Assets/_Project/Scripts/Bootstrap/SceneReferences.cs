@@ -1,7 +1,6 @@
 using System;
 using Opti.Game.Config;
 using UnityEngine;
-using UnityEngine.UIElements;
 
 namespace Opti.Bootstrap
 {
@@ -12,7 +11,8 @@ namespace Opti.Bootstrap
         public GameConfig config;
         public CharacterController player;
         public Camera camera;
-        public UIDocument ui;
+        [Tooltip("Skin de la UI (sprites del atlas, fuentes y colores). La UI se arma por código con esto.")]
+        public UiSkin ui;
         [Tooltip("Opcional: navegación de enemigos, parpadeo de luces y corte de decoración del mapa.")]
         public LevelConfig level;
         [Tooltip("Luces de fuego en tiempo real que parpadean (los braseros). Las antorchas de pared son Baked y no van acá.")]
