@@ -46,6 +46,12 @@ MonoBehaviour:
     sealText: {r: 0.96862745, g: 0.91764706, b: 0.8156863, a: 1}
     overlay: {r: 0.05, g: 0.03, b: 0.02, a: 0.62}
     damageFlash: {r: 0.8, g: 0.08, b: 0.06, a: 0.85}
+    powerUps:
+      heal: {r: 0.18431373, g: 0.56078434, b: 0.32156864, a: 1}
+      magnet: {r: 0.41960785, g: 0.30980393, b: 0.65882355, a: 1}
+      shield: {r: 0.13725491, g: 0.27450982, b: 0.56078434, a: 1}
+      holyWater: {r: 0.27450982, g: 0.5882353, b: 0.74509805, a: 1}
+      hourglass: {r: 0.76862746, g: 0.54901963, b: 0.15686275, a: 1}
   referenceResolution: {x: 1600, y: 900}
   toastPoolSize: 6
   toastDuration: 2.4
