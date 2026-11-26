@@ -12,7 +12,7 @@ namespace Opti.Game.UI
     /// HUD de la partida, repartido en tres Canvas según cuánto cambia cada cosa:
     /// <list type="bullet">
     /// <item><b>Estático</b> (raíz): pergaminos, marcos, íconos y el arsenal (cambia solo al subir de nivel).</item>
-    /// <item><b>Dinámico</b> (anidado): reloj, ronda, bajas, barras y escudo. Se refresca 4 veces por segundo
+    /// <item><b>Dinámico</b> (anidado): reloj, ronda, bajas, barras, escudo y el aviso de élite. Se refresca 4 veces por segundo
     /// y solo si algo cambió; reconstruirlo no toca los pergaminos del Canvas estático.</item>
     /// <item><b>Avisos</b> (anidado): los avisos flotantes, que se animan cada frame mientras existen.</item>
     /// </list>
@@ -21,16 +21,17 @@ namespace Opti.Game.UI
     public sealed class HudScreen : UiScreen
     {
         private const float RefreshInterval = 0.25f;
-        private const float SlotSize = 58f;
-        private const float SlotStep = 68f;
+        private const float SlotSize = 50f;
+        private const float SlotStep = 58f;
 
         private readonly UiRunStats _stats;
         private readonly IRoundClock _clock;
         private readonly LoadoutModel _loadout;
         private readonly int _eliteEvery;
+        private readonly float _eliteNoticeDuration;
 
         private readonly TextMeshProUGUI _round, _timer, _elite, _kills, _hp, _level, _xpPercent, _shieldTime;
-        private readonly Image _hpFill, _xpFill, _shieldSeal, _shieldIcon;
+        private readonly Image _hpFill, _xpFill, _shieldSeal, _shieldIcon, _eliteStrip, _eliteDot;
         private readonly ObjectPool<SealView> _seals;
         private readonly SealView[] _shownSeals;
         private readonly RectTransform _loadoutColumn;
@@ -40,6 +41,8 @@ namespace Opti.Game.UI
         private int _shownRound = -1;
         private float _shieldLeft;
         private int _shownShieldSeconds = -1;
+        private int _eliteNoticeRound = -1;
+        private float _eliteNoticeLeft;
 
         public HudScreen(UiFactory f, Transform parent, UiRunStats stats, IRoundClock clock, LoadoutModel loadout,
             WaveConfig waves, IUpdateScheduler scheduler)
@@ -49,6 +52,7 @@ namespace Opti.Game.UI
             _clock = clock;
             _loadout = loadout;
             _eliteEvery = waves != null ? Mathf.Max(1, waves.elite.everyRounds) : 5;
+            _eliteNoticeDuration = f.Skin != null ? f.Skin.eliteNoticeDuration : 4f;
             var p = f.Palette;
 
             var top = new Vector2(0.5f, 1f);
@@ -59,15 +63,13 @@ namespace Opti.Game.UI
             var center = new Vector2(0.5f, 0.5f);
 
             // ---------------------------------------------------------------- Canvas estático
-            f.Image("RoundBanner", Content, UiSpriteId.Banner, Color.white, top, new Vector2(0f, -58f), new Vector2(320f, 96f));
-            f.Image("EliteStrip", Content, UiSpriteId.Parchment, Color.white, top, new Vector2(0f, -122f), new Vector2(330f, 40f));
-            f.Image("EliteDot", Content, UiSpriteId.Seal, p.waxRed, top, new Vector2(-138f, -122f), new Vector2(20f, 20f));
+            f.Image("RoundBanner", Content, UiSpriteId.Banner, Color.white, top, new Vector2(0f, -46f), new Vector2(260f, 76f));
 
-            var killsTag = f.Image("KillsTag", Content, UiSpriteId.Parchment, Color.white, topRight, new Vector2(-88f, -40f), new Vector2(150f, 56f));
+            var killsTag = f.Image("KillsTag", Content, UiSpriteId.Parchment, Color.white, topRight, new Vector2(-74f, -34f), new Vector2(124f, 46f));
             killsTag.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 1.5f);
-            f.Image("KillsIcon", killsTag.rectTransform, UiSpriteId.IconSkull, p.ink, center, new Vector2(-34f, 0f), new Vector2(26f, 26f));
+            f.Image("KillsIcon", killsTag.rectTransform, UiSpriteId.IconSkull, p.ink, center, new Vector2(-28f, 0f), new Vector2(22f, 22f));
 
-            _loadoutColumn = f.Rect("Loadout", Content, left, new Vector2(18f + SlotSize * 0.5f, 0f), new Vector2(SlotSize, SlotStep * 6f));
+            _loadoutColumn = f.Rect("Loadout", Content, left, new Vector2(14f + SlotSize * 0.5f, 0f), new Vector2(SlotSize, SlotStep * 6f));
             var capacity = loadout.Capacity;
             for (var i = 0; i < capacity; i++)
                 f.Image("Slot", _loadoutColumn, UiSpriteId.SlotEmpty, new Color(p.parchment.r, p.parchment.g, p.parchment.b, 0.55f),
@@ -77,31 +79,38 @@ namespace Opti.Game.UI
             _seals.Prewarm(capacity);
             _shownSeals = new SealView[capacity];
 
-            var bars = f.Image("BarsPanel", Content, UiSpriteId.Parchment, Color.white, bottom, new Vector2(0f, 64f), new Vector2(600f, 104f)).rectTransform;
-            f.Image("HeartIcon", bars, UiSpriteId.IconHeart, p.waxRed, center, new Vector2(-262f, 13f), new Vector2(24f, 24f));
-            f.Image("HpFrame", bars, UiSpriteId.InkFrame, p.inkMuted, center, new Vector2(-20f, 13f), new Vector2(420f, 20f));
-            f.Image("XpFrame", bars, UiSpriteId.InkFrame, p.inkMuted, center, new Vector2(-20f, -15f), new Vector2(420f, 12f));
+            var bars = f.Image("BarsPanel", Content, UiSpriteId.Parchment, Color.white, bottom, new Vector2(0f, 48f), new Vector2(480f, 80f)).rectTransform;
+            f.Image("HeartIcon", bars, UiSpriteId.IconHeart, p.waxRed, center, new Vector2(-210f, 10f), new Vector2(20f, 20f));
+            f.Image("HpFrame", bars, UiSpriteId.InkFrame, p.inkMuted, center, new Vector2(-16f, 10f), new Vector2(336f, 16f));
+            f.Image("XpFrame", bars, UiSpriteId.InkFrame, p.inkMuted, center, new Vector2(-16f, -12f), new Vector2(336f, 10f));
 
             // ---------------------------------------------------------------- Canvas dinámico
             var dynamicCanvas = AddNested(f.NestedCanvas("HudDynamic", Content));
             var dyn = dynamicCanvas.transform;
-            _round = f.Text("Round", dyn, "Ronda 1 de 20", true, 18f, p.inkMuted, TextAlignmentOptions.Center, top, new Vector2(0f, -32f), new Vector2(260f, 24f));
-            _timer = f.Text("Timer", dyn, "1:00", true, 42f, p.ink, TextAlignmentOptions.Center, top, new Vector2(0f, -68f), new Vector2(260f, 46f));
-            _elite = f.Text("Elite", dyn, string.Empty, false, 17f, p.waxRed, TextAlignmentOptions.Center, top, new Vector2(10f, -122f), new Vector2(270f, 26f));
-            _elite.fontStyle = FontStyles.Italic | FontStyles.Bold;
-            _kills = f.Text("Kills", dyn, "0", true, 26f, p.ink, TextAlignmentOptions.Left, topRight, new Vector2(-62f, -40f), new Vector2(80f, 32f));
+            _round = f.Text("Round", dyn, "Ronda 1 de 20", true, 15f, p.inkMuted, TextAlignmentOptions.Center, top, new Vector2(0f, -26f), new Vector2(220f, 20f));
+            _timer = f.Text("Timer", dyn, "1:00", true, 34f, p.ink, TextAlignmentOptions.Center, top, new Vector2(0f, -54f), new Vector2(220f, 38f));
 
-            var barsDyn = f.Rect("Bars", dyn, bottom, new Vector2(0f, 64f), new Vector2(600f, 104f));
-            _hpFill = f.Fill("HpFill", barsDyn, p.waxRed, center, new Vector2(-20f, 13f), new Vector2(414f, 14f));
-            _hp = f.Text("Hp", barsDyn, string.Empty, true, 20f, p.ink, TextAlignmentOptions.Right, center, new Vector2(240f, 13f), new Vector2(84f, 26f));
-            _xpFill = f.Fill("XpFill", barsDyn, p.waxBlue, center, new Vector2(-20f, -15f), new Vector2(414f, 6f));
-            _level = f.Text("Level", barsDyn, string.Empty, true, 17f, p.waxBlue, TextAlignmentOptions.Center, center, new Vector2(-262f, -15f), new Vector2(60f, 22f));
-            _xpPercent = f.Text("XpPercent", barsDyn, string.Empty, false, 15f, p.inkMuted, TextAlignmentOptions.Right, center, new Vector2(240f, -15f), new Vector2(84f, 22f));
+            // Aviso de élite: vive en el Canvas dinámico porque se prende al empezar cada ronda y se apaga solo
+            // a los pocos segundos (apagar los componentes, no el GameObject).
+            _eliteStrip = f.Image("EliteStrip", dyn, UiSpriteId.Parchment, Color.white, top, new Vector2(0f, -100f), new Vector2(284f, 32f));
+            _eliteDot = f.Image("EliteDot", dyn, UiSpriteId.Seal, p.waxRed, top, new Vector2(-120f, -100f), new Vector2(16f, 16f));
+            _elite = f.Text("Elite", dyn, string.Empty, false, 14f, p.waxRed, TextAlignmentOptions.Center, top, new Vector2(10f, -100f), new Vector2(236f, 22f));
+            _elite.fontStyle = FontStyles.Italic | FontStyles.Bold;
+            SetEliteNoticeVisible(false);
+
+            _kills = f.Text("Kills", dyn, "0", true, 22f, p.ink, TextAlignmentOptions.Left, topRight, new Vector2(-52f, -34f), new Vector2(66f, 28f));
+
+            var barsDyn = f.Rect("Bars", dyn, bottom, new Vector2(0f, 48f), new Vector2(480f, 80f));
+            _hpFill = f.Fill("HpFill", barsDyn, p.waxRed, center, new Vector2(-16f, 10f), new Vector2(330f, 10f));
+            _hp = f.Text("Hp", barsDyn, string.Empty, true, 16f, p.ink, TextAlignmentOptions.Right, center, new Vector2(192f, 10f), new Vector2(70f, 22f));
+            _xpFill = f.Fill("XpFill", barsDyn, p.waxBlue, center, new Vector2(-16f, -12f), new Vector2(330f, 4f));
+            _level = f.Text("Level", barsDyn, string.Empty, true, 14f, p.waxBlue, TextAlignmentOptions.Center, center, new Vector2(-210f, -12f), new Vector2(50f, 18f));
+            _xpPercent = f.Text("XpPercent", barsDyn, string.Empty, false, 12f, p.inkMuted, TextAlignmentOptions.Right, center, new Vector2(192f, -12f), new Vector2(70f, 18f));
             _xpPercent.fontStyle = FontStyles.Italic;
 
-            _shieldSeal = f.Image("ShieldSeal", dyn, UiSpriteId.Seal, p.waxBlue, bottomRight, new Vector2(-54f, 54f), new Vector2(72f, 72f));
-            _shieldIcon = f.Image("ShieldIcon", dyn, UiSpriteId.IconShield, p.sealText, bottomRight, new Vector2(-54f, 60f), new Vector2(26f, 26f));
-            _shieldTime = f.Text("ShieldTime", dyn, string.Empty, false, 15f, p.sealText, TextAlignmentOptions.Center, bottomRight, new Vector2(-54f, 38f), new Vector2(60f, 20f));
+            _shieldSeal = f.Image("ShieldSeal", dyn, UiSpriteId.Seal, p.waxBlue, bottomRight, new Vector2(-44f, 44f), new Vector2(58f, 58f));
+            _shieldIcon = f.Image("ShieldIcon", dyn, UiSpriteId.IconShield, p.sealText, bottomRight, new Vector2(-44f, 49f), new Vector2(22f, 22f));
+            _shieldTime = f.Text("ShieldTime", dyn, string.Empty, false, 12f, p.sealText, TextAlignmentOptions.Center, bottomRight, new Vector2(-44f, 31f), new Vector2(50f, 16f));
             _shieldTime.fontStyle = FontStyles.Bold;
             SetShieldVisible(false);
 
@@ -147,6 +156,13 @@ namespace Opti.Game.UI
                 RefreshElite(round);
             }
 
+            if (_eliteNoticeLeft > 0f)
+            {
+                _eliteNoticeLeft -= deltaTime;
+                if (_eliteNoticeLeft <= 0f)
+                    SetEliteNoticeVisible(false);
+            }
+
             if (_shieldLeft > 0f)
             {
                 _shieldLeft -= deltaTime;
@@ -183,8 +199,18 @@ namespace Opti.Game.UI
 
         protected override void OnHide() => Toasts.Suspend();
 
+        /// <summary>
+        /// Escribe el aviso de élite y lo muestra unos segundos. Solo pasa cuando empieza una ronda nueva:
+        /// volver a mostrar el HUD (por ejemplo al salir del menú) no lo repite para la misma ronda.
+        /// </summary>
         private void RefreshElite(int round)
         {
+            if (round == _eliteNoticeRound)
+                return;
+            _eliteNoticeRound = round;
+            _eliteNoticeLeft = _eliteNoticeDuration;
+            SetEliteNoticeVisible(_eliteNoticeDuration > 0f);
+
             var left = _eliteEvery - round % _eliteEvery;
             if (round % _eliteEvery == 0)
                 _elite.text = "¡Ronda de élite!";
@@ -211,6 +237,13 @@ namespace Opti.Game.UI
                 seal.Rect.anchoredPosition = SlotPosition(i, capacity);
                 _shownSeals[_shownSealCount++] = seal;
             }
+        }
+
+        private void SetEliteNoticeVisible(bool visible)
+        {
+            _eliteStrip.enabled = visible;
+            _eliteDot.enabled = visible;
+            _elite.enabled = visible;
         }
 
         private void SetShieldVisible(bool visible)

@@ -20,13 +20,16 @@ namespace Opti.Game.Config
         [Tooltip("Fuente de textos (Crimson Pro). Sin asignar se usa la fuente por defecto de TextMeshPro.")]
         public TMP_FontAsset bodyFont;
         public UiPalette palette = new UiPalette();
-        [Tooltip("Resolución de referencia del CanvasScaler.")]
-        public Vector2 referenceResolution = new Vector2(1280f, 720f);
+        [Tooltip("Resolución de referencia del CanvasScaler. Más grande = UI más chica en pantalla " +
+                 "(1600x900 deja la UI al 80 % de lo que se ve con 1280x720).")]
+        public Vector2 referenceResolution = new Vector2(1600f, 900f);
         [Tooltip("Avisos flotantes simultáneos (ronda nueva, élite, curación). Se crean al inicio y se reciclan.")]
         public int toastPoolSize = 6;
         [Tooltip("Segundos que dura un aviso flotante.")]
         public float toastDuration = 2.4f;
         [Tooltip("Segundos que tarda en desvanecerse el borde rojo al recibir daño.")]
         public float damageFlashDuration = 0.35f;
+        [Tooltip("Segundos que se ve el aviso de élite del HUD al empezar cada ronda; después se oculta.")]
+        public float eliteNoticeDuration = 4f;
     }
 }
