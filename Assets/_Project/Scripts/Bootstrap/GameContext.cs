@@ -13,6 +13,7 @@ using Opti.Game.Input;
 using Opti.Game.Player;
 using Opti.Game.Progression;
 using Opti.Game.Projectiles;
+using Opti.Game.Spatial;
 using Opti.Game.UI;
 using Opti.Game.Vfx;
 using Opti.Game.View;
@@ -61,10 +62,14 @@ namespace Opti.Bootstrap
             var player = new PlayerSystem(scene.player, input, events, config.player, stats, scheduler);
 
             // Mundo y combate
+            var level = scene.level;
+            var navigation = level != null && level.navigation.enabled
+                ? new NavigationField(level.navigation, config.waves.arenaHalfExtents, player, scheduler)
+                : null;
             var vfx = new VfxService(config.vfx, pools, scheduler);
-            var enemies = new EnemySystem(config.enemies, config.waves, player, vfx, events, scheduler, pools);
+            var enemies = new EnemySystem(config.enemies, config.waves, player, vfx, navigation, events, scheduler, pools);
             var destructibles = new DestructibleSystem(config.loot, config.waves, config.progression.destructibleHealth,
-                player, events, scheduler, pools);
+                player, navigation, events, scheduler, pools);
             var combat = new CombatService(enemies, destructibles);
             var projectiles = new ProjectileSystem(combat, player, events, scheduler, pools,
                 config.enemyProjectilePrefab, config.enemyProjectileRadius);
@@ -79,6 +84,11 @@ namespace Opti.Bootstrap
             events.Subscribe<LevelUpReached>(_ => vfx.Play(VfxKind.LevelUp, player.Position));
 
             // Presentación
+            if (level != null)
+            {
+                new LightFlickerSystem(scene.flickerLights, level.flicker, scheduler);
+                ApplyDecorCulling(scene.camera, level);
+            }
             new CameraFollowSystem(scene.camera.transform, player, config.player.damageFeedback, events, scheduler);
             new PlayerDamageFeedback(scene.player.transform, config.player, vfx, events, scheduler);
             // Después de PlayerDamageFeedback, para que el escudo no entre en su lista de Renderers.
@@ -116,6 +126,19 @@ namespace Opti.Bootstrap
             Track(new EnemyAudio(config.enemies, sfx, events));
             Track(new WorldAudio(config.world, sfx, ambience, events));
             Track(new MusicDirector(config.music, music, flow, pause, events));
+        }
+
+        /// <summary>
+        /// Corte por distancia de la capa de decoración: la cámara deja de dibujar los props chicos lejanos
+        /// (además del frustum culling, que Unity siempre hace). Se configura una sola vez al arrancar.
+        /// </summary>
+        private static void ApplyDecorCulling(Camera camera, LevelConfig level)
+        {
+            if (level.decorLayer < 0 || level.decorLayer > 31 || level.decorCullDistance <= 0f)
+                return;
+            var distances = new float[32]; // 0 = usa el far plane de la cámara.
+            distances[level.decorLayer] = level.decorCullDistance;
+            camera.layerCullDistances = distances;
         }
 
         private T Track<T>(T disposable) where T : IDisposable

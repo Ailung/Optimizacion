@@ -36,15 +36,18 @@ namespace Opti.Game.Combat
         private readonly WaveConfig _waves;
         private readonly IPlayerTarget _player;
         private readonly IEventBus _events;
+        private readonly INavigationField _navigation;
         private readonly float _health;
         private float _spawnTimer;
         private bool _running;
 
+        /// <param name="navigation">Opcional: con campo de navegación los barriles caen siempre en piso alcanzable.</param>
         public DestructibleSystem(LootConfig loot, WaveConfig waves, float health, IPlayerTarget player,
-            IEventBus events, IUpdateScheduler scheduler, Transform poolRoot)
+            INavigationField navigation, IEventBus events, IUpdateScheduler scheduler, Transform poolRoot)
         {
             _waves = waves;
             _player = player;
+            _navigation = navigation;
             _events = events;
             _health = health;
 
@@ -120,7 +123,11 @@ namespace Opti.Game.Combat
                 return;
 
             var position = SpawnRing.Sample(_player.Position, _settings.spawnDistance, _waves.arenaHalfExtents);
-            position.y = SampleGround(position);
+            // Con campo de navegación, nunca arriba de una columna, adentro de una baranda o en un rincón aislado.
+            if (_navigation != null)
+                position = _navigation.NearestWalkable(position);
+            else
+                position.y = SampleGround(position);
             item.Position = position;
             item.Health = _health;
             item.Transform.position = position;
