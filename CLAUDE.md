@@ -77,14 +77,16 @@ Assets/_Project/
     Game/UI/              GameUiPresenter, UiScreen + pantallas, vistas en pool, UiFactory
     Game/View/            CameraFollowSystem, feedback visual y LightFlickerSystem
     Game/Vfx/             VfxService
-  Shaders/                PickupGlow.shader (brillo unlit de almas y pergaminos, vaivén y giro en el vertex shader)
+  Shaders/                PickupGlow.shader (brillo unlit de almas y pergaminos, vaivén y giro en el vertex shader), SlashArc.shader (media luna del Tajo)
   UI/                     Sprites/ (PNG del atlas), Fonts/ (TTF OFL), Skin/ (atlas, fuentes SDF y UiSkin generados)
-  Editor/                 (asmdef Opti.Editor) PlaceholderSceneBuilder, PickupPrefabBuilder, DungeonArenaBuilder, DungeonMaterials, SanctuaryLighting, UiSkinBuilder
+  Editor/                 (asmdef Opti.Editor) PlaceholderSceneBuilder, PickupPrefabBuilder, WeaponPrefabBuilder, DungeonArenaBuilder, DungeonMaterials, SanctuaryLighting, UiSkinBuilder
   Tests/EditMode/         (asmdef Opti.Tests.EditMode) tests NUnit del core
   Generated/              salida del menú de escena de prueba (se regenera)
-  Content/Models/Personajes/  FBX animados (Caballero, Esqueleto, Hechicero, Goblin) + paleta 4x4
+  Content/Models/Personajes/  FBX animados (Caballero, Esqueleto, Hechicero, Goblin) + paleta 4x4 (la usan también las armas)
+  Content/Models/Armas/   Daga.fbx (proyectil de Cuchillos)
   Content/Personajes/     material, Animator Controllers y prefabs generados por Opti > Personajes (no se borra al regenerar)
 Art/Personajes/           Personajes.blend: fuente de los modelos (rigs con IK, acciones Caminar/Atacar/Morir/Quieto)
+Art/Armas/                Armas.blend: fuente de la daga
 Docs/                     GuiaDelCodigo.md, Arquitectura.md, TecnicasDeOptimizacion.md, SubirAssets.md
 ```
 
