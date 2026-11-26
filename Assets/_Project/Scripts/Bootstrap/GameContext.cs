@@ -98,7 +98,7 @@ namespace Opti.Bootstrap
             // Después de PlayerDamageFeedback, para que el escudo no entre en su lista de Renderers.
             Track(new ShieldFeedback(config.loot != null ? config.loot.shieldVisualPrefab : null,
                 scene.player.transform, events));
-            new GameUiPresenter(scene.ui, flow, upgrades, rounds, events, scheduler);
+            Track(new GameUiPresenter(scene.ui, config.waves, config.upgrades, flow, upgrades, rounds, events, scheduler));
             InstallAudio(config.audio, scene.camera.transform, player, flow, pause, events, scheduler, pools);
 
             player.PublishHealth();
@@ -156,7 +156,7 @@ namespace Opti.Bootstrap
             if (scene.config == null) throw new ArgumentException("Falta asignar GameConfig en el Bootstrap.");
             if (scene.player == null) throw new ArgumentException("Falta asignar el CharacterController del jugador en el Bootstrap.");
             if (scene.camera == null) throw new ArgumentException("Falta asignar la cámara en el Bootstrap.");
-            if (scene.ui == null) throw new ArgumentException("Falta asignar el UIDocument en el Bootstrap.");
+            if (scene.ui == null) throw new ArgumentException("Falta asignar el UiSkin en el Bootstrap (Opti > UI > Generar skin de UI).");
         }
 
         public void Dispose()

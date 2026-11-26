@@ -70,9 +70,17 @@ Esta es la parte que más depende del asset de la Asset Store. **Primero hay que
 
 | Estado | Técnica | Dónde / cómo |
 |---|---|---|
-| ✅ | **UI Toolkit.** Agrupa el dibujo de la UI en muy pocos draw calls. | `UI/GameUI.uxml`, `GameUiPresenter.cs` |
-| ✅ | **Mostrar y ocultar con `display`** en lugar de crear y destruir elementos. | `GameUiPresenter.SetVisible` |
-| ✅ | **Actualización no frecuente y solo si cambió** (dirty flag). | `GameUiPresenter.Tick` |
+| ✅ | **Un Canvas por pantalla.** Menú, HUD, level-up, pausa, resultado y borde de daño tienen su propio Canvas: un cambio en uno no reconstruye los demás. | `UiFactory.RootCanvas`, `Game/UI/*Screen.cs` |
+| ✅ | **Canvas anidados en el HUD según frecuencia de cambio.** Pergaminos y arsenal en el Canvas estático; reloj, barras y bajas en `HudDynamic`; avisos animados en `HudToasts`. | `HudScreen` |
+| ✅ | **Ocultar = apagar el componente `Canvas`, nunca el GameObject.** El Canvas apagado no emite draw calls y conserva su malla: mostrarlo de nuevo no reconstruye nada. `SetActive` dispararía OnDisable/OnEnable en cada gráfico y un rebuild completo. También se apaga el `GraphicRaycaster`. | `UiScreen.Show/Hide` |
+| ✅ | **La lógica de una pantalla oculta se pausa.** Las pantallas con Tick se desregistran del UpdateManager al ocultarse y se registran al mostrarse. El borde de daño y los avisos solo corren mientras hay algo animándose. | `UiScreen`, `ToastFeed`, `DamageFlashOverlay` |
+| ✅ | **SpriteAtlas único.** Todos los sprites de la UI (pergamino, sellos, íconos, barras) en una textura: las imágenes se agrupan en el mismo batch. Los sprites son grises/blancos y se tiñen con `Image.color` (el mismo sello sirve rojo para armas y azul para pasivas). | `UI/Sprites`, `UI/Skin/UiAtlas.spriteatlasv2`, `Editor/UiSkinBuilder.cs` |
+| ✅ | **Pool de elementos de UI.** Cartas de mejora, sellos del arsenal (HUD y pausa) y avisos flotantes salen de `ObjectPool<T>` con prewarm y tope; al devolverlos se apagan sus gráficos en vez de desactivar el GameObject. | `UpgradeCardView`, `SealView`, `ToastView`, `PooledUiView` |
+| ✅ | **Animar sin reconstruir mallas.** Fades con `CanvasRenderer.SetAlpha` y hover con la transición ColorTint (cambia el color del CanvasRenderer, no los vértices). Barras con `Image.fillAmount`. | `ToastView`, `DamageFlashOverlay`, `UiFactory.Button` |
+| ✅ | **Sin layout automático.** Ningún `LayoutGroup` ni `ContentSizeFitter`: posiciones fijas, cero recálculos de layout. | `UiFactory` |
+| ✅ | **Raycast solo donde hace falta.** El HUD no tiene `GraphicRaycaster` y todos los gráficos salvo los botones tienen `raycastTarget = false`. | `UiFactory` |
+| ✅ | **Texto sin basura.** Números con `TMP_Text.SetText("{0}", n)` (no genera strings); fuentes SDF con los caracteres del español precargados y atlas estático (TextMeshPro nunca reescribe la textura en runtime). | `HudScreen.Tick`, `UiSkinBuilder.CreateFont` |
+| ✅ | **Actualización no frecuente y solo si cambió** (dirty flag, 4 veces por segundo). | `HudScreen.Tick`, `UiRunStats.Dirty` |
 
 ## 5. Audio
 

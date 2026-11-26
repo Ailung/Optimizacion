@@ -101,6 +101,19 @@ namespace Opti.Game.Events
         public bool Heal;
     }
 
+    /// <summary>
+    /// Se aplicó una mejora de level-up: arma nueva o subida de nivel (IsWeapon) o pasiva.
+    /// Name es el displayName del config (referencia, no genera basura).
+    /// </summary>
+    public struct UpgradeApplied
+    {
+        public bool IsWeapon;
+        public WeaponKind Weapon;
+        public PassiveKind Passive;
+        public int Level;
+        public string Name;
+    }
+
     /// <summary>El escudo de invulnerabilidad empezó (Active) o se terminó.</summary>
     public struct PlayerShieldChanged
     {

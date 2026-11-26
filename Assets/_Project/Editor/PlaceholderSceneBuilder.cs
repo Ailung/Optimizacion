@@ -4,7 +4,6 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
-using UnityEngine.UIElements;
 
 namespace Opti.Editor
 {
@@ -22,13 +21,15 @@ namespace Opti.Editor
         private const string ConfigPath = Root + "/Config";
         private const string AudioPath = Root + "/Audio";
         private const string ScenePath = "Assets/_Project/Scenes/Game.unity";
-        private const string UxmlPath = "Assets/_Project/UI/GameUI.uxml";
-        private const string ThemePath = "Assets/_Project/UI/OptiRuntimeTheme.tss";
         private const int IgnoreRaycastLayer = 2;
 
         [MenuItem("Opti/Crear escena de prueba")]
         public static void Build()
         {
+            // La UI usa TextMeshPro: sin sus recursos esenciales no se pueden crear las fuentes.
+            if (!UiSkinBuilder.EnsureTextMeshProEssentials())
+                return;
+
             if (AssetDatabase.IsValidFolder(Root) &&
                 !EditorUtility.DisplayDialog("Opti", $"Se va a regenerar {Root} y {ScenePath}. Los cambios hechos a mano en esos assets se pierden.", "Regenerar", "Cancelar"))
                 return;
@@ -430,7 +431,7 @@ namespace Opti.Editor
 
             var flickerLights = BuildArena(config.waves.arenaHalfExtents);
             var player = BuildPlayer(spawn);
-            var ui = BuildUi();
+            var ui = UiSkinBuilder.Create();
 
             var bootstrap = new GameObject("Bootstrap").AddComponent<Bootstrap.Bootstrap>();
             var serialized = new SerializedObject(bootstrap);
@@ -518,20 +519,6 @@ namespace Opti.Editor
             if (CharacterModelsSetup.IsAvailable)
                 CharacterModelsSetup.ReplacePlayerBody(player.transform);
             return controller;
-        }
-
-        private static UIDocument BuildUi()
-        {
-            var panel = ScriptableObject.CreateInstance<PanelSettings>();
-            panel.themeStyleSheet = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(ThemePath);
-            panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-            panel.referenceResolution = new Vector2Int(1920, 1080);
-            AssetDatabase.CreateAsset(panel, $"{ConfigPath}/PanelSettings.asset");
-
-            var document = new GameObject("UI").AddComponent<UIDocument>();
-            document.panelSettings = panel;
-            document.visualTreeAsset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(UxmlPath);
-            return document;
         }
 
         private static void Block(string name, Transform parent, Material material, Vector3 position, Vector3 scale, Quaternion rotation)
