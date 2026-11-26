@@ -15,7 +15,7 @@ MonoBehaviour:
   kind: 0
   displayName: Tajo
   description: "Golpe autom\xE1tico en semic\xEDrculo hacia el enemigo m\xE1s cercano."
-  projectilePrefab: {fileID: 9129569501122955103, guid: f2bde07a141864141bdfe7b669b119fe, type: 3}
+  projectilePrefab: {fileID: 7245195109544518646, guid: f2bde07a141864141bdfe7b669b119fe, type: 3}
   damage: 12
   cooldown: 2.5
   range: 2.8
