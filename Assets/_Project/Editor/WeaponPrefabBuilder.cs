@@ -21,6 +21,7 @@ namespace Opti.Editor
         private const string SlashShader = "Opti/SlashArc";
         private const string ParticleShader = "Universal Render Pipeline/Particles/Unlit";
         private const string KnifeModelPath = "Assets/_Project/Content/Models/Armas/Daga.fbx";
+        private const float KnifeScale = 1.5f;
 
         // Celdas de T_PaletaPersonajes (4x4): UV al centro de cada una. La fila 0 de la imagen es v = 0,875.
         private static readonly Vector2 Blue = Cell(2, 3);
@@ -191,6 +192,8 @@ namespace Opti.Editor
             PrefabUtility.UnpackPrefabInstance(view, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
             view.name = "Daga";
             view.transform.SetParent(root.transform, false);
+            // El FBX mide 0,6 m: desde la cámara cenital quedaba de unos pocos píxeles. Así mide ~0,9 m.
+            view.transform.localScale = Vector3.one * KnifeScale;
             foreach (var renderer in view.GetComponentsInChildren<Renderer>(true))
             {
                 renderer.sharedMaterial = palette;
@@ -208,8 +211,15 @@ namespace Opti.Editor
         /// </summary>
         public static void AddLightningBeam(GameObject root, string materials, string meshes)
         {
-            var beamMaterial = AdditiveMaterial("Vfx_Lightning_Beam", materials, null);
+            // La lanza se apaga hacia arriba (degradé en V): sin eso se veía el corte del tubo a 9 m.
+            var fadeTexture = BeamFadeTexture("Vfx_Lightning_Fade", materials);
+            var beamMaterial = AdditiveMaterial("Vfx_Lightning_Beam", materials, fadeTexture);
             var tube = SaveMesh(TubeMesh("Vfx_Lightning_Tube"), meshes);
+
+            // Chispas: punto suave y aditivo en vez del cuadrado blanco por defecto del shader de partículas.
+            var sparks = root.GetComponent<ParticleSystemRenderer>();
+            if (sparks != null)
+                sparks.sharedMaterial = AdditiveMaterial("Vfx_Lightning_Sparks", materials, SoftDotTexture("Vfx_Lightning_Dot", materials));
 
             // Núcleo blanco y finito, y alrededor un halo azul más ancho y tenue.
             Beam(root.transform, "Beam", tube, beamMaterial, 0.35f, new Color(0.9f, 0.95f, 1f, 1f), 0.35f);
@@ -299,20 +309,86 @@ namespace Opti.Editor
             return particles;
         }
 
-        /// <summary>Tubo hexagonal sin tapas, de radio 0,5 y alto 1 con el pivote en la base (12 triángulos).</summary>
+        /// <summary>
+        /// Tubo hexagonal sin tapas, de radio 0,5 y alto 1 con el pivote en la base (12 triángulos). UV.y va de
+        /// 0 (base) a 1 (punta) para que la textura de degradé lo apague hacia arriba.
+        /// </summary>
         private static Mesh TubeMesh(string name)
         {
             const int sides = 6;
-            var faceted = new FacetedMesh();
+            var vertices = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var triangles = new List<int>();
             for (var i = 0; i < sides; i++)
             {
                 var a0 = i * Mathf.PI * 2f / sides;
                 var a1 = (i + 1) * Mathf.PI * 2f / sides;
                 var b0 = new Vector3(Mathf.Cos(a0), 0f, Mathf.Sin(a0)) * 0.5f;
                 var b1 = new Vector3(Mathf.Cos(a1), 0f, Mathf.Sin(a1)) * 0.5f;
-                faceted.Quad(b0, b0 + Vector3.up, b1 + Vector3.up, b1, Vector2.one * 0.5f);
+                var start = vertices.Count;
+                vertices.Add(b0); vertices.Add(b0 + Vector3.up); vertices.Add(b1 + Vector3.up); vertices.Add(b1);
+                uvs.Add(new Vector2(0.5f, 0f)); uvs.Add(new Vector2(0.5f, 1f)); uvs.Add(new Vector2(0.5f, 1f)); uvs.Add(new Vector2(0.5f, 0f));
+                triangles.Add(start); triangles.Add(start + 1); triangles.Add(start + 2);
+                triangles.Add(start); triangles.Add(start + 2); triangles.Add(start + 3);
             }
-            return faceted.Build(name);
+
+            var mesh = new Mesh { name = name };
+            mesh.SetVertices(vertices);
+            mesh.SetUVs(0, uvs);
+            mesh.SetTriangles(triangles, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>Degradé vertical de 4x64: alpha 1 en la base y 0 en la punta (curva suave). Blanco; el color lo pone la partícula.</summary>
+        private static Texture2D BeamFadeTexture(string name, string folder)
+        {
+            const int width = 4;
+            const int height = 64;
+            var pixels = new Color32[width * height];
+            for (var y = 0; y < height; y++)
+            {
+                var v = y / (float)(height - 1);
+                // Pleno hasta la mitad y se apaga del todo antes de la punta.
+                var alpha = 1f - Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.35f, 0.95f, v));
+                for (var x = 0; x < width; x++)
+                    pixels[y * width + x] = new Color32(255, 255, 255, (byte)(alpha * 255f));
+            }
+            return SaveTexture(name, folder, width, height, pixels);
+        }
+
+        /// <summary>Punto redondo de 32x32 con borde suave, para las chispas.</summary>
+        private static Texture2D SoftDotTexture(string name, string folder)
+        {
+            const int size = 32;
+            var pixels = new Color32[size * size];
+            for (var y = 0; y < size; y++)
+            {
+                for (var x = 0; x < size; x++)
+                {
+                    var px = (x + 0.5f) / size * 2f - 1f;
+                    var py = (y + 0.5f) / size * 2f - 1f;
+                    var r = Mathf.Sqrt(px * px + py * py);
+                    var alpha = Mathf.Clamp01(1f - r);
+                    pixels[y * size + x] = new Color32(255, 255, 255, (byte)(alpha * alpha * 255f));
+                }
+            }
+            return SaveTexture(name, folder, size, size, pixels);
+        }
+
+        private static Texture2D SaveTexture(string name, string folder, int width, int height, Color32[] pixels)
+        {
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false)
+            {
+                name = name,
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+            texture.SetPixels32(pixels);
+            texture.Apply(false, false);
+            AssetDatabase.CreateAsset(texture, $"{folder}/{name}.asset");
+            return texture;
         }
 
         /// <summary>
@@ -322,13 +398,6 @@ namespace Opti.Editor
         private static Texture2D RuneCircleTexture(string name, string folder)
         {
             const int size = 128;
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
-            {
-                name = name,
-                wrapMode = TextureWrapMode.Clamp,
-                filterMode = FilterMode.Bilinear
-            };
-
             var pixels = new Color32[size * size];
             for (var y = 0; y < size; y++)
             {
@@ -355,10 +424,7 @@ namespace Opti.Editor
                 }
             }
 
-            texture.SetPixels32(pixels);
-            texture.Apply(false, false);
-            AssetDatabase.CreateAsset(texture, $"{folder}/{name}.asset");
-            return texture;
+            return SaveTexture(name, folder, size, size, pixels);
         }
 
         /// <summary>1 dentro de la franja [from, to] del radio, con un borde suave de un pixel.</summary>

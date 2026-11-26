@@ -23,5 +23,5 @@ MonoBehaviour:
   vfx: {fileID: 11400000, guid: e7552df8fb176db46b5393d5c4756140, type: 2}
   loot: {fileID: 11400000, guid: 5df344f4582e2d045a8879544ba30f22, type: 2}
   audio: {fileID: 11400000, guid: c4f89088516d31f43a6531fc865ef749, type: 2}
-  enemyProjectilePrefab: {fileID: 4233245605228602059, guid: d1e75bf32c073b74ab5ff4f1ba9dff0e, type: 3}
+  enemyProjectilePrefab: {fileID: 5947210760581768744, guid: d1e75bf32c073b74ab5ff4f1ba9dff0e, type: 3}
   enemyProjectileRadius: 0.3

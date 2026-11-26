@@ -9,13 +9,15 @@ namespace Opti.Game.Weapons
     /// <summary>
     /// Orbes que giran alrededor del jugador y dañan a lo que tocan cada <c>cooldown</c> segundos.
     /// Las vistas se crean una sola vez al desbloquear o subir de nivel (no por frame). Cada vista mira hacia
-    /// afuera y un poco hacia arriba (su +Z), así el frente de los escudos se ve desde la cámara cenital.
+    /// afuera y sobre todo hacia arriba (su +Z), así el frente de los escudos se ve desde la cámara cenital
+    /// en todo el giro: con poca inclinación el escudo del lado lejano quedaba de canto (o de espaldas).
     /// </summary>
     public sealed class OrbitWeapon : WeaponBase
     {
         private const float OrbRadius = 0.7f;
-        // Cuánto se inclina el frente de cada vista hacia arriba (1 = 45°).
-        private const float FaceUpTilt = 0.8f;
+        // Cuánto se inclina el frente de cada vista hacia arriba (1 = 45°; 2,5 ≈ 68°). La cámara mira 55° hacia
+        // abajo: con 2,5 el escudo más lejano todavía muestra el frente (~55° respecto de la cámara).
+        private const float FaceUpTilt = 2.5f;
 
         private readonly IPlayerTarget _player;
         private readonly ICombatService _combat;
