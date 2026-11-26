@@ -135,6 +135,10 @@ namespace Opti.Game.UI
         /// <summary>
         /// Botón con tinte de color en hover/clic. La transición ColorTint cambia el color del
         /// CanvasRenderer, no la malla, así que pasar el mouse no reconstruye el Canvas.
+        /// <para>
+        /// El tinte <b>multiplica</b> el color del gráfico y el resultado se recorta a 1: un tinte "más claro que
+        /// blanco" no se ve. Por eso el estado normal está un poco oscurecido y el hover lo lleva a blanco.
+        /// </para>
         /// </summary>
         public Button Button(string name, Transform parent, UiSpriteId sprite, Color color,
             Vector2 anchor, Vector2 position, Vector2 size, UnityAction onClick)
@@ -144,18 +148,28 @@ namespace Opti.Game.UI
             var button = image.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
             button.transition = Selectable.Transition.ColorTint;
-            var colors = button.colors;
-            colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(1.12f, 1.05f, 0.95f, 1f);
-            colors.selectedColor = Color.white;
-            colors.pressedColor = new Color(0.78f, 0.72f, 0.66f, 1f);
-            colors.colorMultiplier = 1.25f;
-            colors.fadeDuration = 0.08f;
-            button.colors = colors;
+            button.colors = Tints(new Color(0.88f, 0.88f, 0.88f, 1f), Color.white, new Color(0.62f, 0.6f, 0.58f, 1f));
             button.navigation = new Navigation { mode = Navigation.Mode.None };
             if (onClick != null)
                 button.onClick.AddListener(onClick);
             return button;
+        }
+
+        /// <summary>
+        /// Colores de un botón. "Seleccionado" queda igual que normal: con el mouse, el EventSystem deja
+        /// seleccionado el último botón clickeado y si no se vería "prendido" para siempre.
+        /// </summary>
+        private static ColorBlock Tints(Color normal, Color highlighted, Color pressed)
+        {
+            var colors = ColorBlock.defaultColorBlock;
+            colors.normalColor = normal;
+            colors.highlightedColor = highlighted;
+            colors.selectedColor = normal;
+            colors.pressedColor = pressed;
+            colors.disabledColor = new Color(normal.r, normal.g, normal.b, 0.4f);
+            colors.colorMultiplier = 1f;
+            colors.fadeDuration = 0.08f;
+            return colors;
         }
 
         /// <summary>Botón principal: píldora de lacre rojo con texto claro.</summary>
@@ -175,13 +189,16 @@ namespace Opti.Game.UI
         {
             var button = Button(name, parent, UiSpriteId.White, Palette.ink, anchor, position, size, onClick);
             var hit = (Image)button.targetGraphic;
-            // Alpha 0 con raycastTarget: recibe el clic. El hover tiñe el subrayado, que es otro gráfico.
+            // Alpha 0 con raycastTarget: recibe el clic. El hover tiñe el texto, que es otro gráfico.
             hit.color = new Color(1f, 1f, 1f, 0f);
-            var label = Text("Label", button.transform, text, true, fontSize, Palette.ink, TextAlignmentOptions.Center,
+            // El texto es blanco y el tinte le da el color: tinta en reposo, lacre rojo con el mouse encima.
+            var label = Text("Label", button.transform, text, true, fontSize, Color.white, TextAlignmentOptions.Center,
                 new Vector2(0.5f, 0.5f), new Vector2(0f, 2f), size);
             Image("Underline", button.transform, UiSpriteId.White, Palette.inkMuted,
                 new Vector2(0.5f, 0f), new Vector2(0f, 1f), new Vector2(size.x, 2f));
             button.targetGraphic = label;
+            var red = Palette.waxRed;
+            button.colors = Tints(Palette.ink, red, new Color(red.r * 0.7f, red.g * 0.7f, red.b * 0.7f, 1f));
             return button;
         }
 
