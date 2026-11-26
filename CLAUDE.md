@@ -81,6 +81,9 @@ Assets/_Project/
   Editor/                 (asmdef Opti.Editor) PlaceholderSceneBuilder, DungeonArenaBuilder, DungeonMaterials, SanctuaryLighting
   Tests/EditMode/         (asmdef Opti.Tests.EditMode) tests NUnit del core
   Generated/              salida del menú de escena de prueba (se regenera)
+  Content/Models/Personajes/  FBX animados (Caballero, Esqueleto, Hechicero, Goblin) + paleta 4x4
+  Content/Personajes/     material, Animator Controllers y prefabs generados por Opti > Personajes (no se borra al regenerar)
+Art/Personajes/           Personajes.blend: fuente de los modelos (rigs con IK, acciones Caminar/Atacar/Morir/Quieto)
 Docs/                     GuiaDelCodigo.md, Arquitectura.md, TecnicasDeOptimizacion.md, SubirAssets.md
 ```
 

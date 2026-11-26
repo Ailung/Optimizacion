@@ -8,6 +8,8 @@ namespace Opti.Game.Enemies
     {
         void FireProjectile(EnemyEntity enemy, Vector3 direction);
         void Explode(EnemyEntity enemy);
+        /// <summary>Golpe cuerpo a cuerpo: daña al jugador y dispara la animación de ataque.</summary>
+        void MeleeHit(EnemyEntity enemy);
     }
 
     /// <summary>
