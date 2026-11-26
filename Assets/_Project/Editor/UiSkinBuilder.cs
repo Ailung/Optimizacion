@@ -31,6 +31,8 @@ namespace Opti.Editor
         private const string AtlasPath = SkinPath + "/UiAtlas.spriteatlasv2";
         private const string SkinAssetPath = SkinPath + "/UiSkin.asset";
 
+        private static readonly Vector2 LegacyReferenceResolution = new Vector2(1280f, 720f);
+
         /// <summary>Caracteres que se hornean en las fuentes: ASCII + acentos y signos del español.</summary>
         private const string ExtraCharacters = "áéíóúÁÉÍÓÚñÑüÜ¡¿·«»–—…ºª";
 
@@ -88,6 +90,9 @@ namespace Opti.Editor
             skin.sprites = sprites;
             skin.titleFont = titleFont;
             skin.bodyFont = bodyFont;
+            // Los skins creados antes de achicar la UI guardaron 1280x720: se pasan a la escala nueva.
+            if (skin.referenceResolution == LegacyReferenceResolution)
+                skin.referenceResolution = new Vector2(1600f, 900f);
             if (isNew)
                 AssetDatabase.CreateAsset(skin, SkinAssetPath);
             EditorUtility.SetDirty(skin);

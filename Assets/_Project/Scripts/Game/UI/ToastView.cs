@@ -16,11 +16,11 @@ namespace Opti.Game.UI
         private readonly TextMeshProUGUI _label;
 
         public ToastView(UiFactory f, Transform parent)
-            : base(f.Rect("Toast", parent, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(360f, 40f)))
+            : base(f.Rect("Toast", parent, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(290f, 34f)))
         {
-            var back = Track(f.Image("Strip", Rect, UiSpriteId.Banner, Color.white, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(360f, 44f)));
-            _label = Track(f.Text("Text", Rect, string.Empty, true, 22f, f.Palette.ink, TextAlignmentOptions.Center,
-                new Vector2(0.5f, 0.5f), new Vector2(0f, 1f), new Vector2(320f, 36f)));
+            var back = Track(f.Image("Strip", Rect, UiSpriteId.Banner, Color.white, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(290f, 36f)));
+            _label = Track(f.Text("Text", Rect, string.Empty, true, 18f, f.Palette.ink, TextAlignmentOptions.Center,
+                new Vector2(0.5f, 0.5f), new Vector2(0f, 1f), new Vector2(256f, 30f)));
             _backRenderer = back.canvasRenderer;
             _textRenderer = _label.canvasRenderer;
         }

@@ -15,8 +15,8 @@ namespace Opti.Game.UI
         private const float FadeIn = 0.15f;
         private const float FadeOut = 0.5f;
         private const float Rise = 26f;
-        private const float RowHeight = 46f;
-        private const float FirstRowY = -150f;
+        private const float RowHeight = 38f;
+        private const float FirstRowY = -136f;
 
         private readonly ObjectPool<ToastView> _pool;
         private readonly List<ToastView> _active;
