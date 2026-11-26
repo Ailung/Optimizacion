@@ -19,6 +19,7 @@ using Opti.Game.Vfx;
 using Opti.Game.View;
 using Opti.Game.Waves;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
 namespace Opti.Bootstrap
@@ -36,8 +37,10 @@ namespace Opti.Bootstrap
         private readonly PlayerLoopDriver _loopDriver;
         private readonly PauseService _pause;
         private readonly GameObject _poolRoot;
+        private readonly Scene _scene;
 
-        public GameContext(SceneReferences scene)
+        /// <param name="ownerScene">Escena del Bootstrap. Los objetos que se crean por código van a esta escena.</param>
+        public GameContext(SceneReferences scene, Scene ownerScene)
         {
             Validate(scene);
 
@@ -45,7 +48,11 @@ namespace Opti.Bootstrap
             _events = new EventBus();
             _updateManager = new UpdateManager(() => _pause.IsPaused, 32);
             _loopDriver = new PlayerLoopDriver(_updateManager);
+            _scene = ownerScene;
+            // Explícitamente en la escena del Bootstrap: durante una recarga de escena la escena activa todavía
+            // puede ser la vieja, y lo creado ahí se destruiría con ella (MissingReferenceException en los pools).
             _poolRoot = new GameObject("[Pools]");
+            SceneManager.MoveGameObjectToScene(_poolRoot, _scene);
 
             InstallGame(scene, _updateManager, _events, _pause, _poolRoot.transform);
         }
@@ -98,7 +105,8 @@ namespace Opti.Bootstrap
             // Después de PlayerDamageFeedback, para que el escudo no entre en su lista de Renderers.
             Track(new ShieldFeedback(config.loot != null ? config.loot.shieldVisualPrefab : null,
                 scene.player.transform, events));
-            Track(new GameUiPresenter(scene.ui, config.waves, config.upgrades, flow, upgrades, rounds, events, scheduler));
+            Track(new GameUiPresenter(scene.ui, config.waves, config.upgrades, flow, upgrades, rounds, events, scheduler,
+                _scene));
             InstallAudio(config.audio, scene.camera.transform, player, flow, pause, events, scheduler, pools);
 
             player.PublishHealth();

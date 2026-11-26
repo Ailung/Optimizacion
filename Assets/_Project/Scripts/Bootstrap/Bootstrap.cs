@@ -16,7 +16,7 @@ namespace Opti.Bootstrap
 
         private void Awake()
         {
-            _context = new GameContext(references);
+            _context = new GameContext(references, gameObject.scene);
             _context.Start();
         }
 

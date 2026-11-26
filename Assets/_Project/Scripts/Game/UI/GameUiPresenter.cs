@@ -10,6 +10,7 @@ using Opti.Game.Waves;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
+using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
 namespace Opti.Game.UI
@@ -55,7 +56,7 @@ namespace Opti.Game.UI
         private readonly Action<PlayerShieldChanged> _onShield;
 
         public GameUiPresenter(UiSkin skin, WaveConfig waves, UpgradeCatalog catalog, IGameFlow flow,
-            IUpgradeSelection upgrades, IRoundClock clock, IEventBus events, IUpdateScheduler scheduler)
+            IUpgradeSelection upgrades, IRoundClock clock, IEventBus events, IUpdateScheduler scheduler, Scene scene)
         {
             _flow = flow;
             _upgrades = upgrades;
@@ -63,7 +64,10 @@ namespace Opti.Game.UI
             _events = events;
 
             // Toda la UI se crea acá, al iniciar la escena. Durante la partida no se instancia nada.
+            // Se mueve a la escena del Bootstrap: si se creara durante una recarga de escena podría caer en la
+            // escena vieja y destruirse junto con ella, dejando la UI nueva sin Canvas.
             _root = new GameObject("[UI]");
+            SceneManager.MoveGameObjectToScene(_root, scene);
             CreateEventSystem(_root.transform);
             var factory = new UiFactory(skin);
             _palette = factory.Palette;
@@ -172,14 +176,9 @@ namespace Opti.Game.UI
             _events.Unsubscribe(_onShield);
             _loadout.Dispose();
 
-            // Ocultar desregistra del UpdateManager la lógica que siguiera corriendo.
-            _mainMenu.Hide();
-            _hud.Hide();
-            _damageFlash.Hide();
-            _levelUp.Close();
-            _pause.Hide();
-            _result.Hide();
-
+            // No se ocultan las pantallas: al cerrar la escena Unity puede haber destruido ya los Canvas
+            // (tocarlos tira MissingReferenceException). Tampoco hace falta para la lógica: GameContext saca el
+            // UpdateManager del PlayerLoop y lo vacía. Solo se destruye la raíz si todavía existe.
             if (_root != null)
                 Object.Destroy(_root);
         }
