@@ -12,11 +12,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bb9040e9ee821c643af7b556f5a08782, type: 3}
   m_Name: ProgressionConfig
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.ProgressionConfig
-  experienceGemPrefab: {fileID: 886888086924937914, guid: 962256315b7a1e444bf9ce394652f901, type: 3}
-  healPickupPrefab: {fileID: 142751503869380798, guid: e16bc253e0227454dbd86bc71cdf3678, type: 3}
+  experienceGemPrefab: {fileID: 2524225310966728060, guid: a0c7376a128cd844881a91a11f8b86d0, type: 3}
+  healPickupPrefab: {fileID: 5250254250207056130, guid: e16bc253e0227454dbd86bc71cdf3678, type: 3}
   baseExperience: 5
   experiencePerLevel: 6
   magnetSpeed: 14
   healAmount: 25
   maxPickups: 600
   destructibleHealth: 15
+  gems:
+    mediumPrefab: {fileID: 4133639538695881397, guid: 3a090cfaea56d1b43887d3341d353f3e, type: 3}
+    largePrefab: {fileID: 5943477966024844570, guid: e689f1fbf3f342d4cbf138f752c925c1, type: 3}
+    mediumValue: 5
+    largeValue: 25
+    fuseCount: 5
+    fuseInterval: 0.5
+    dropDuration: 0.3
+    startSpeed: 3
+    acceleration: 40
+    chainWindow: 0.4
