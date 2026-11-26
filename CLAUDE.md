@@ -78,7 +78,7 @@ Assets/_Project/
     Game/View/            CameraFollowSystem, feedback visual y LightFlickerSystem
     Game/Vfx/             VfxService
   UI/                     GameUI.uxml, GameUI.uss
-  Editor/                 (asmdef Opti.Editor) PlaceholderSceneBuilder, DungeonArenaBuilder, SanctuaryLighting
+  Editor/                 (asmdef Opti.Editor) PlaceholderSceneBuilder, DungeonArenaBuilder, DungeonMaterials, SanctuaryLighting
   Tests/EditMode/         (asmdef Opti.Tests.EditMode) tests NUnit del core
   Generated/              salida del menú de escena de prueba (se regenera)
 Docs/                     GuiaDelCodigo.md, Arquitectura.md, TecnicasDeOptimizacion.md, SubirAssets.md
