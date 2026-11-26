@@ -19,7 +19,7 @@ namespace Opti.Game.Progression
     /// <item>Las almas tienen tres tamaños según lo que valen. Cada <c>fuseInterval</c> segundos, las almas quietas
     /// del mismo tamaño que se juntan en una celda se funden en una del tamaño siguiente: en las rondas pesadas
     /// quedan muchos menos objetos vivos.</item>
-    /// <item>La curación se aplica al tomarla; los pergaminos van a la ranura (<see cref="IPowerUpSlot"/>).
+    /// <item>La curación y los pergaminos se aplican al tomarlos (<see cref="IPowerUpEffects"/>).
     /// Ambos desaparecen si quedan demasiado tiempo en el piso.</item>
     /// </list>
     /// Todo sale de pools; si se llega al tope, el efecto se aplica directo para no perderlo ni crear más objetos.
@@ -74,7 +74,7 @@ namespace Opti.Game.Progression
         private readonly IPlayerTarget _player;
         private readonly PlayerStats _stats;
         private readonly IExperienceSink _experience;
-        private readonly IPowerUpSlot _slot;
+        private readonly IPowerUpEffects _powerUps;
         private readonly IVfxService _vfx;
         private readonly ProgressionConfig _config;
         private readonly GemSettings _gemSettings;
@@ -93,7 +93,7 @@ namespace Opti.Game.Progression
         private int _chain;
 
         public PickupSystem(ProgressionConfig config, LootConfig loot, IPlayerTarget player, PlayerStats stats,
-            IExperienceSink experience, IPowerUpSlot slot, IVfxService vfx, IEventBus events, IUpdateScheduler scheduler,
+            IExperienceSink experience, IPowerUpEffects powerUps, IVfxService vfx, IEventBus events, IUpdateScheduler scheduler,
             Transform poolRoot)
         {
             _config = config;
@@ -102,7 +102,7 @@ namespace Opti.Game.Progression
             _player = player;
             _stats = stats;
             _experience = experience;
-            _slot = slot;
+            _powerUps = powerUps;
             _vfx = vfx;
             _events = events;
             _floorLifetime = loot != null && loot.powerUps != null ? loot.powerUps.floorLifetime : 0f;
@@ -114,11 +114,11 @@ namespace Opti.Game.Progression
             _gems[GemTiers.Medium] = CreatePool(_gemSettings.mediumPrefab, poolRoot, mediumCount);
             _gems[GemTiers.Large] = CreatePool(_gemSettings.largePrefab, poolRoot, largeCount);
             _heals = CreatePool(config.healPickupPrefab, poolRoot, HealPoolSize);
-            var powerUps = loot != null ? loot.powerUps : null;
+            var scrolls = loot != null ? loot.powerUps : null;
             _magnets = CreatePool(loot != null ? loot.magnetPickupPrefab : null, poolRoot, PowerUpPoolSize);
             _shields = CreatePool(loot != null ? loot.shieldPickupPrefab : null, poolRoot, PowerUpPoolSize);
-            _holyWaters = CreatePool(powerUps != null ? powerUps.holyWaterPrefab : null, poolRoot, PowerUpPoolSize);
-            _hourglasses = CreatePool(powerUps != null ? powerUps.hourglassPrefab : null, poolRoot, PowerUpPoolSize);
+            _holyWaters = CreatePool(scrolls != null ? scrolls.holyWaterPrefab : null, poolRoot, PowerUpPoolSize);
+            _hourglasses = CreatePool(scrolls != null ? scrolls.hourglassPrefab : null, poolRoot, PowerUpPoolSize);
 
             // Capacidad para todos los pools juntos: así Add nunca realoca la lista en gameplay.
             var capacity = smallCount + mediumCount + largeCount + HealPoolSize + PowerUpPoolSize * PowerUpKinds;
@@ -263,7 +263,7 @@ namespace Opti.Game.Progression
                 case PickupKind.Experience: _experience.AddExperience(experience); break;
                 case PickupKind.Heal: _player.Heal(_config.healAmount); break;
                 case PickupKind.None: break;
-                default: _slot.Store(kind); break;
+                default: _powerUps.Apply(kind); break;
             }
         }
 

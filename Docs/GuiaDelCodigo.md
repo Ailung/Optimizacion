@@ -90,7 +90,7 @@ Se usan pools para enemigos, proyectiles (los del jugador y los enemigos), almas
    - reconstruye la **grilla espacial**.
 4. **ProjectileSystem** mueve las balas y, consultando la grilla, chequea si tocaron algo.
 5. **WeaponSystem** descuenta el cooldown de cada arma, y las que están listas disparan.
-6. **PickupSystem** atrae las almas de XP cercanas y suma la XP, funde las almas chicas en grandes (dos veces por segundo), aplica la curación y guarda los pergaminos de los barriles en la ranura. **PowerUpSlot** usa el pergamino guardado al apretar Q (imán, escudo, agua bendita o reloj de arena). **DestructibleSystem** (4 veces por segundo) hace aparecer un barril cada tanto y devuelve al pool los que quedaron lejos.
+6. **PickupSystem** atrae las almas de XP cercanas y suma la XP, funde las almas chicas en grandes (dos veces por segundo), y aplica la curación y los pergaminos de los barriles apenas se toman (**PowerUpEffects**: imán, escudo, agua bendita o reloj de arena). **DestructibleSystem** (4 veces por segundo) hace aparecer un barril cada tanto y devuelve al pool los que quedaron lejos.
 7. **VfxService** devuelve al pool las partículas que terminaron. En la misma fase, **PlayerDamageFeedback** tiñe de rojo y hace parpadear al jugador después de un golpe (con `MaterialPropertyBlock`, sin instanciar materiales); fuera de un golpe no hace nada.
 8. **SfxService** libera las voces de audio que terminaron (solo esas, sin recorrer todas), y **CrossfadeTrackPlayer** avanza los fundidos de la música y del ambiente.
 9. **CameraFollowSystem** sigue al jugador (fase Late) y tiembla un instante cuando recibe daño. La UI suma un borde rojo en su propio Canvas que se desvanece con `CanvasRenderer.SetAlpha`. Los tres escuchan el evento `PlayerDamaged`.

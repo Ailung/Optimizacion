@@ -27,7 +27,7 @@ namespace Opti.Game.Config
         public Color overlay = new Color(0.05f, 0.03f, 0.02f, 0.62f);
         [Tooltip("Borde rojo de la pantalla al recibir daño.")]
         public Color damageFlash = new Color(0.8f, 0.08f, 0.06f, 0.85f);
-        [Tooltip("Color del sello de cada pergamino (ranura del HUD y materiales de los pergaminos).")]
+        [Tooltip("Color del sello de cada pergamino (avisos del HUD y materiales de los pergaminos).")]
         public PowerUpColors powerUps = new PowerUpColors();
     }
 }

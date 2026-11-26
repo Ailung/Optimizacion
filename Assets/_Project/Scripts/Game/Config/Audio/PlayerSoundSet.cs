@@ -13,9 +13,7 @@ namespace Opti.Game.Config
         public SoundCue levelUp;
         public SoundCue pickupExperience;
         public SoundCue pickupHeal;
-        [Tooltip("Guardar un pergamino en la ranura.")]
-        public SoundCue powerUpStored;
-        [Tooltip("Usar el pergamino guardado (Q).")]
+        [Tooltip("Tomar un pergamino (imán, escudo, agua bendita o reloj de arena).")]
         public SoundCue powerUpUsed;
         public WeaponSound[] weapons;
     }

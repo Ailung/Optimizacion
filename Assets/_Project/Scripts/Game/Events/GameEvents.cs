@@ -105,13 +105,7 @@ namespace Opti.Game.Events
         public int Chain;
     }
 
-    /// <summary>Un pergamino entró a la ranura del HUD.</summary>
-    public struct PowerUpStored
-    {
-        public PickupKind Kind;
-    }
-
-    /// <summary>Se usó el pergamino de la ranura (con Q, o solo porque se tomó otro).</summary>
+    /// <summary>Se tomó un pergamino y se aplicó su efecto.</summary>
     public struct PowerUpUsed
     {
         public PickupKind Kind;

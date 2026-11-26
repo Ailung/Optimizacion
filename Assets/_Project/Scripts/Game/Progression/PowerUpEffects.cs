@@ -1,9 +1,7 @@
 using Opti.Core.Events;
-using Opti.Core.Loop;
 using Opti.Game.Combat;
 using Opti.Game.Config;
 using Opti.Game.Events;
-using Opti.Game.Input;
 using Opti.Game.Player;
 using Opti.Game.Vfx;
 using UnityEngine;
@@ -11,56 +9,35 @@ using UnityEngine;
 namespace Opti.Game.Progression
 {
     /// <summary>
-    /// La ranura del pergamino: guarda uno y lo usa al apretar Q. Aplica directamente los efectos que dependen
-    /// del jugador (escudo, agua bendita) y publica eventos para los que viven en otro sistema:
+    /// Efectos de los pergaminos, que se aplican al tomarlos. Aplica directamente los que dependen del jugador
+    /// (escudo, agua bendita) y publica eventos para los que viven en otro sistema:
     /// <see cref="PowerUpUsed"/> (el imán lo escucha PickupSystem) y <see cref="EnemiesFrozen"/> (EnemySystem).
-    /// Pausable: en pausa Q no hace nada.
+    /// No tiene Tick.
     /// </summary>
-    public sealed class PowerUpSlot : IPowerUpSlot, IUpdatable
+    public sealed class PowerUpEffects : IPowerUpEffects
     {
         private readonly PowerUpSettings _settings;
         private readonly float _shieldDuration;
-        private readonly IPlayerInput _input;
         private readonly IPlayerTarget _player;
         private readonly ICombatService _combat;
         private readonly IVfxService _vfx;
         private readonly IEventBus _events;
 
-        public PowerUpSlot(LootConfig loot, IPlayerInput input, IPlayerTarget player, ICombatService combat,
-            IVfxService vfx, IEventBus events, IUpdateScheduler scheduler)
+        public PowerUpEffects(LootConfig loot, IPlayerTarget player, ICombatService combat, IVfxService vfx,
+            IEventBus events)
         {
             _settings = loot != null && loot.powerUps != null ? loot.powerUps : new PowerUpSettings();
             _shieldDuration = loot != null ? loot.shieldDuration : 6f;
-            _input = input;
             _player = player;
             _combat = combat;
             _vfx = vfx;
             _events = events;
-            scheduler.Register(this, UpdateRegistration.EveryFrame(UpdateOrder.Pickups));
         }
 
-        public PickupKind Stored { get; private set; }
-
-        public void Tick(float deltaTime)
-        {
-            if (Stored != PickupKind.None && _player.IsAlive && _input.UsePowerUpPressed)
-                Use();
-        }
-
-        public void Store(PickupKind kind)
+        public void Apply(PickupKind kind)
         {
             if (kind == PickupKind.None)
                 return;
-            if (Stored != PickupKind.None)
-                Use();
-            Stored = kind;
-            _events.Publish(new PowerUpStored { Kind = kind });
-        }
-
-        private void Use()
-        {
-            var kind = Stored;
-            Stored = PickupKind.None;
             var position = _player.Position;
 
             switch (kind)

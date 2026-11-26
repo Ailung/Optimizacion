@@ -40,8 +40,8 @@ namespace Opti.Game.Config
     }
 
     /// <summary>
-    /// Barriles que aparecen con el tiempo y lo que sueltan al romperse: curación (se aplica al tomarla) o un
-    /// pergamino que va a la ranura del HUD y se usa con Q: imán (atrae todas las almas de XP), escudo
+    /// Barriles que aparecen con el tiempo y lo que sueltan al romperse: curación o un pergamino que se
+    /// aplica al tomarlo: imán (atrae todas las almas de XP), escudo
     /// (invulnerabilidad temporal), agua bendita (daño en área) o reloj de arena (congela a los enemigos).
     /// La suerte del jugador (0 a 1) interpola entre <see cref="chancesNoLuck"/> y <see cref="chancesMaxLuck"/>.
     /// </summary>

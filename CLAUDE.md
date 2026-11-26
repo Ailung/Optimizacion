@@ -6,10 +6,10 @@ Guía para Claude (y cualquier agente) que trabaje en este repo. El usuario escr
 
 **Opti Survivors**: juego 3D tipo *Vampire Survivors* en Unity `6000.3.13f1` (URP) para el **Trabajo Final de Optimización de Videojuegos**. La nota depende sobre todo de la **arquitectura** y de las **métricas de rendimiento**, no del contenido del juego.
 
-- WASD + salto (espacio), Esc pausa, Q usa el pergamino guardado. Ataque melee automático (Tajo) cada 2,5 s.
+- WASD + salto (espacio), Esc pausa. Ataque melee automático (Tajo) cada 2,5 s.
 - 20 rondas de 1 minuto (`WaveConfig.roundDuration`), élite cada 5 rondas. Morir = game over, pasar la última = victoria.
 - Enemigos: melee, a distancia (proyectil) y kamikaze. Sueltan almas de XP (3 tamaños; las chicas se funden en grandes); al subir de nivel se pausa y se elige 1 de 3 upgrades (cada uno hasta nivel 5, máximo 5 upgrades distintos; el Tajo no cuenta).
-- Barriles que aparecen cada cierto tiempo alrededor del jugador y sueltan curación o un pergamino: imán (atrae todas las almas), escudo (invulnerabilidad), agua bendita (daño en área) o reloj de arena (congela enemigos). El pergamino va a una ranura del HUD y se usa con **Q**. La pasiva Suerte mejora las chances (`LootConfig`).
+- Barriles que aparecen cada cierto tiempo alrededor del jugador y sueltan curación o un pergamino: imán (atrae todas las almas), escudo (invulnerabilidad), agua bendita (daño en área) o reloj de arena (congela enemigos). El efecto se aplica al tomarlo. La pasiva Suerte mejora las chances (`LootConfig`).
 
 ## Restricciones duras de la consigna
 
@@ -71,7 +71,7 @@ Assets/_Project/
     Game/Combat/          CombatService, DestructibleSystem
     Game/Projectiles/     ProjectileSystem
     Game/Weapons/         WeaponSystem, WeaponBase, Tajo/Cuchillos/Orbes/Rayo, AutoAim
-    Game/Progression/     ExperienceSystem, PickupSystem (almas, fusión, pergaminos), PowerUpSlot, UpgradeSystem
+    Game/Progression/     ExperienceSystem, PickupSystem (almas, fusión, pergaminos), PowerUpEffects, UpgradeSystem
     Game/Waves/           RoundSystem
     Game/Flow/            GameFlow (menú → jugando ⇄ pausa → victoria/derrota)
     Game/UI/              GameUiPresenter, UiScreen + pantallas, vistas en pool, UiFactory

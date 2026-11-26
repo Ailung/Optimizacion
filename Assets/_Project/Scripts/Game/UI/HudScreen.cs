@@ -23,7 +23,6 @@ namespace Opti.Game.UI
         private const float RefreshInterval = 0.25f;
         private const float SlotSize = 50f;
         private const float SlotStep = 58f;
-        private static readonly Vector2 PowerUpSlotPosition = new Vector2(-116f, 44f);
 
         private readonly UiRunStats _stats;
         private readonly IRoundClock _clock;
@@ -33,9 +32,6 @@ namespace Opti.Game.UI
 
         private readonly TextMeshProUGUI _round, _timer, _elite, _kills, _hp, _level, _xpPercent, _shieldTime;
         private readonly Image _hpFill, _xpFill, _shieldSeal, _shieldIcon, _eliteStrip, _eliteDot;
-        private readonly Image _powerUpSeal, _powerUpIcon;
-        private readonly UiSprites _sprites;
-        private readonly PowerUpColors _powerUpColors;
         private readonly ObjectPool<SealView> _seals;
         private readonly SealView[] _shownSeals;
         private readonly RectTransform _loadoutColumn;
@@ -58,8 +54,6 @@ namespace Opti.Game.UI
             _eliteEvery = waves != null ? Mathf.Max(1, waves.elite.everyRounds) : 5;
             _eliteNoticeDuration = f.Skin != null ? f.Skin.eliteNoticeDuration : 4f;
             var p = f.Palette;
-            _sprites = f.Sprites;
-            _powerUpColors = p.powerUps ?? new PowerUpColors();
 
             var top = new Vector2(0.5f, 1f);
             var topRight = new Vector2(1f, 1f);
@@ -89,13 +83,6 @@ namespace Opti.Game.UI
             f.Image("HeartIcon", bars, UiSpriteId.IconHeart, p.waxRed, center, new Vector2(-210f, 10f), new Vector2(20f, 20f));
             f.Image("HpFrame", bars, UiSpriteId.InkFrame, p.inkMuted, center, new Vector2(-16f, 10f), new Vector2(336f, 16f));
             f.Image("XpFrame", bars, UiSpriteId.InkFrame, p.inkMuted, center, new Vector2(-16f, -12f), new Vector2(336f, 10f));
-
-            // Ranura del pergamino: el marco y la tecla son estáticos; el sello se prende al guardar uno.
-            f.Image("PowerUpSlot", Content, UiSpriteId.SlotEmpty, new Color(p.parchment.r, p.parchment.g, p.parchment.b, 0.7f),
-                bottomRight, PowerUpSlotPosition, new Vector2(62f, 62f));
-            var key = f.Text("PowerUpKey", Content, "Q", true, 15f, p.parchment, TextAlignmentOptions.Center, bottomRight,
-                PowerUpSlotPosition + new Vector2(22f, -22f), new Vector2(22f, 22f));
-            key.fontStyle = FontStyles.Bold;
 
             // ---------------------------------------------------------------- Canvas dinámico
             var dynamicCanvas = AddNested(f.NestedCanvas("HudDynamic", Content));
@@ -127,10 +114,6 @@ namespace Opti.Game.UI
             _shieldTime.fontStyle = FontStyles.Bold;
             SetShieldVisible(false);
 
-            _powerUpSeal = f.Image("PowerUpSeal", dyn, UiSpriteId.Seal, Color.white, bottomRight, PowerUpSlotPosition, new Vector2(50f, 50f));
-            _powerUpIcon = f.Image("PowerUpIcon", dyn, UiSpriteId.IconMagnet, p.sealText, bottomRight, PowerUpSlotPosition, new Vector2(24f, 24f));
-            ShowPowerUp(PickupKind.None);
-
             // ---------------------------------------------------------------- Canvas de avisos
             var toastCanvas = AddNested(f.NestedCanvas("HudToasts", Content));
             Toasts = new ToastFeed(f, toastCanvas.transform, scheduler);
@@ -148,18 +131,6 @@ namespace Opti.Game.UI
             _shieldLeft = duration;
             _shownShieldSeconds = -1;
             SetShieldVisible(duration > 0f);
-        }
-
-        /// <summary>Muestra el sello del pergamino guardado, o vacía la ranura con <see cref="PickupKind.None"/>.</summary>
-        public void ShowPowerUp(PickupKind kind)
-        {
-            var visible = kind != PickupKind.None;
-            _powerUpSeal.enabled = visible;
-            _powerUpIcon.enabled = visible;
-            if (!visible)
-                return;
-            _powerUpSeal.color = _powerUpColors.Get(kind);
-            _powerUpIcon.sprite = _sprites.Get(UiSprites.Icon(kind));
         }
 
         public void ShieldEnded()

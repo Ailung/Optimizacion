@@ -2,7 +2,7 @@ namespace Opti.Game.Config
 {
     /// <summary>
     /// Tipos de objeto que se pueden recoger. None = un barril que no soltó nada.
-    /// Experience y Heal se aplican al tomarlos; el resto son pergaminos que van a la ranura del HUD y se usan con Q.
+    /// Todos se aplican al tomarlos; Heal y los siguientes son lo que sueltan los barriles (pergaminos).
     /// </summary>
     public enum PickupKind
     {

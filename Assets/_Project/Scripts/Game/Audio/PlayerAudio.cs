@@ -25,7 +25,6 @@ namespace Opti.Game.Audio
         private readonly SoundHandle _levelUp;
         private readonly SoundHandle _pickupExperience;
         private readonly SoundHandle _pickupHeal;
-        private readonly SoundHandle _powerUpStored;
         private readonly SoundHandle _powerUpUsed;
         private readonly SoundHandle[] _weapons;
 
@@ -42,7 +41,6 @@ namespace Opti.Game.Audio
             _levelUp = sounds.Register(set.levelUp);
             _pickupExperience = sounds.Register(set.pickupExperience);
             _pickupHeal = sounds.Register(set.pickupHeal);
-            _powerUpStored = sounds.Register(set.powerUpStored);
             _powerUpUsed = sounds.Register(set.powerUpUsed);
             _weapons = RegisterWeapons(set.weapons, sounds);
 
@@ -51,7 +49,6 @@ namespace Opti.Game.Audio
             events.Subscribe<PlayerJumped>(OnJumped);
             events.Subscribe<LevelUpReached>(OnLevelUp);
             events.Subscribe<PickupCollected>(OnPickup);
-            events.Subscribe<PowerUpStored>(OnPowerUpStored);
             events.Subscribe<PowerUpUsed>(OnPowerUpUsed);
             events.Subscribe<WeaponFired>(OnWeaponFired);
         }
@@ -63,7 +60,6 @@ namespace Opti.Game.Audio
             _events.Unsubscribe<PlayerJumped>(OnJumped);
             _events.Unsubscribe<LevelUpReached>(OnLevelUp);
             _events.Unsubscribe<PickupCollected>(OnPickup);
-            _events.Unsubscribe<PowerUpStored>(OnPowerUpStored);
             _events.Unsubscribe<PowerUpUsed>(OnPowerUpUsed);
             _events.Unsubscribe<WeaponFired>(OnWeaponFired);
         }
@@ -72,12 +68,11 @@ namespace Opti.Game.Audio
         private void OnDied(PlayerDied _) => _sounds.Play(_death, _player.Position);
         private void OnJumped(PlayerJumped e) => _sounds.Play(_jump, e.Position);
         private void OnLevelUp(LevelUpReached _) => _sounds.Play(_levelUp);
-        private void OnPowerUpStored(PowerUpStored _) => _sounds.Play(_powerUpStored, _player.Position);
         private void OnPowerUpUsed(PowerUpUsed e) => _sounds.Play(_powerUpUsed, e.Position);
 
         /// <summary>
         /// Almas: cada una de la cadena suena un semitono más agudo (2^(n/12)), así barrer un grupo suena a escala.
-        /// Los pergaminos suenan al entrar a la ranura (<see cref="OnPowerUpStored"/>), no acá.
+        /// Los pergaminos suenan con su efecto (<see cref="OnPowerUpUsed"/>), no acá.
         /// </summary>
         private void OnPickup(PickupCollected e)
         {
