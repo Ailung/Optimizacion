@@ -23,7 +23,7 @@ Romper cualquiera de estas baja la nota o desaprueba. Antes de proponer un cambi
 | **Sin `FindObjectOfType`, `GameObject.Find`, ni referencias directas innecesarias** | Dependencias por constructor; comunicación por interfaces (`IEnemyRegistry`, `IPlayerTarget`, …) y `EventBus`. `GetComponent` solo al inicializar, nunca en `Tick`. |
 | **≤ 10 campos expuestos por script** | El resto va en ScriptableObjects (`Game/Config`). Para agrupar settings sin sumar campos, usar una clase `[Serializable]` anidada (ej. `EliteSettings`). |
 | **Pooling** de enemigos, proyectiles y VFX | `ObjectPool<T>` con prewarm y tope. Nada de `Instantiate`/`Destroy` en gameplay. |
-| **≤ 500 draw calls** en gameplay con waves avanzadas | GPU Instancing, sin sombras en objetos chicos, UI Toolkit. Ver `Docs/TecnicasDeOptimizacion.md`. |
+| **≤ 500 draw calls** en gameplay con waves avanzadas | GPU Instancing, sin sombras en objetos chicos, UI en Canvas separados con SpriteAtlas único. Ver `Docs/TecnicasDeOptimizacion.md`. |
 | **60 FPS en build Standalone** | Sistemas en lote, grilla espacial, trabajo repartido entre frames. |
 | **≤ 10 warnings propios** | Compilar con cero warnings. |
 | **Luces y sombras obligatorias** | Luz direccional con sombras en la escena generada. |
@@ -49,7 +49,7 @@ Bootstrap (MonoBehaviour: solo Awake/OnDestroy, 1 campo SceneReferences)
 - **Colisiones:** por distancia sobre `SpatialGrid` (celdas de 2 m). Enemigos, balas y gemas no tienen Collider ni Rigidbody.
 - **Navegación:** `NavigationField` mide el mapa una vez (grilla de alturas de 1 m) y hace un BFS desde el jugador: los enemigos rodean barandas y suben escaleras sin NavMesh. Se configura en `LevelConfig` (asignado en el Bootstrap junto con las luces que parpadean); sin él, línea recta + raycast al piso.
 - **Config:** todos los números del juego están en ScriptableObjects (`Generated/Config`), no en código.
-- **UI:** UI Toolkit (`UI/GameUI.uxml` + `.uss`), manejada por `GameUiPresenter` (C# puro, refresca 4 veces por segundo con dirty flag).
+- **UI:** Canvas uGUI armado por código desde `UiSkin` (sprites de un SpriteAtlas, fuentes TMP, colores) por `GameUiPresenter` (C# puro). Un Canvas por pantalla (`UiScreen`); **ocultar = apagar el componente Canvas, nunca el GameObject**, y la pantalla oculta desregistra su lógica del UpdateManager. Cartas, sellos y avisos en pools (`PooledUiView`). El HUD refresca 4 veces por segundo con dirty flag y `TMP_Text.SetText` (sin strings nuevos). Assets: **Opti > UI > Generar skin de UI**.
 - **Audio:** C# puro, sin MonoBehaviour. Los sistemas de gameplay solo publican eventos; `PlayerAudio`, `EnemyAudio`, `WorldAudio` y `MusicDirector` los traducen a sonidos. `SfxService` tiene un pool fijo de AudioSources por canal (`VoiceAllocator`: voz libre O(1), robo por importancia O(log n)) y `CrossfadeTrackPlayer` maneja música y ambiente. Todo se configura en `AudioConfig` + `SoundCue` (ScriptableObjects). Sin `AudioConfig` en `GameConfig`, el juego corre en silencio.
 
 ### Carpetas
@@ -74,11 +74,11 @@ Assets/_Project/
     Game/Progression/     ExperienceSystem, PickupSystem, UpgradeSystem
     Game/Waves/           RoundSystem
     Game/Flow/            GameFlow (menú → jugando ⇄ pausa → victoria/derrota)
-    Game/UI/              GameUiPresenter
+    Game/UI/              GameUiPresenter, UiScreen + pantallas, vistas en pool, UiFactory
     Game/View/            CameraFollowSystem, feedback visual y LightFlickerSystem
     Game/Vfx/             VfxService
-  UI/                     GameUI.uxml, GameUI.uss
-  Editor/                 (asmdef Opti.Editor) PlaceholderSceneBuilder, DungeonArenaBuilder, DungeonMaterials, SanctuaryLighting
+  UI/                     Sprites/ (PNG del atlas), Fonts/ (TTF OFL), Skin/ (atlas, fuentes SDF y UiSkin generados)
+  Editor/                 (asmdef Opti.Editor) PlaceholderSceneBuilder, DungeonArenaBuilder, DungeonMaterials, SanctuaryLighting, UiSkinBuilder
   Tests/EditMode/         (asmdef Opti.Tests.EditMode) tests NUnit del core
   Generated/              salida del menú de escena de prueba (se regenera)
   Content/Models/Personajes/  FBX animados (Caballero, Esqueleto, Hechicero, Goblin) + paleta 4x4
@@ -110,7 +110,7 @@ Docs/                     GuiaDelCodigo.md, Arquitectura.md, TecnicasDeOptimizac
 
 **Unity no corre en el contenedor de la nube.** Alan compila, juega y perfila en su máquina. Antes de entregar un cambio, validá lo que se pueda:
 
-1. **Compilación:** instalar mono (`apt-get install -y mono-mcs`) y compilar `Assets/_Project/Scripts/**/*.cs` con `mcs -target:library -warn:4` contra **stubs mínimos** de `UnityEngine` / `UnityEngine.UIElements` / `UnityEngine.InputSystem` / `UnityEngine.LowLevel` escritos en un directorio temporal (fuera del repo; no se commitean). Solo hace falta declarar los tipos y miembros que el código usa. Objetivo: **0 errores y 0 warnings**.
+1. **Compilación:** instalar mono (`apt-get install -y mono-mcs`) y compilar `Assets/_Project/Scripts/**/*.cs` con `mcs -target:library -warn:4` contra **stubs mínimos** de `UnityEngine` / `UnityEngine.UI` / `TMPro` / `UnityEngine.InputSystem` / `UnityEngine.LowLevel` escritos en un directorio temporal (fuera del repo; no se commitean). Solo hace falta declarar los tipos y miembros que el código usa. Objetivo: **0 errores y 0 warnings**.
 2. **Tests:** los tests de `Tests/EditMode` (UpdateManager, EventBus, ObjectPool) son NUnit y no dependen de la escena; se pueden compilar con los stubs + NUnit (paquete NuGet) y correr con un runner de consola. En Unity: Window > General > Test Runner > EditMode.
 3. El editor (`Editor/PlaceholderSceneBuilder.cs`) usa `UnityEditor`; revisalo con cuidado porque los stubs suelen no cubrirlo.
 4. En el PR, decí explícitamente qué se validó (compilación con stubs, tests) y qué **no** (comportamiento en el Editor, Profiler).
@@ -121,6 +121,7 @@ Docs/                     GuiaDelCodigo.md, Arquitectura.md, TecnicasDeOptimizac
 2. Menú **Opti > Crear escena de prueba**: genera `Assets/_Project/Scenes/Game.unity` (y la agrega al Build), con mapa con alturas, barriles, jugador, luces con sombras, prefabs, partículas, materiales, sonidos placeholder sintetizados (`Generated/Audio`) y todas las configs en `Assets/_Project/Generated`, y conecta todo al `Bootstrap`. Si el Fantastic Dungeon Pack está importado, el mapa se arma con sus modelos (`DungeonArenaBuilder`); si no, con primitivas.
    - Para cambiar solo el mapa de la escena abierta, sin regenerar nada más: **Opti > Mapa > Reconstruir mapa dungeon** (reemplaza el objeto `Arena`).
    - Después de generar o reconstruir: **Opti > Mapa > Bakear luces y oclusión** (calcula el occlusion culling y lanza el bake de lightmaps; tarda unos minutos). Sin bake el sol se ve en tiempo real.
+   - Para cambiar solo la UI de la escena abierta: **Opti > UI > Generar skin de UI** (configura los sprites, crea el SpriteAtlas, las fuentes SDF y el `UiSkin` en `UI/Skin`, lo asigna al Bootstrap y borra el objeto de la UI vieja de UI Toolkit si quedó). La primera vez pide importar *Window > TextMeshPro > Import TMP Essential Resources*.
 3. Play en `Game.unity`. Para llegar rápido a rondas pesadas, bajar `roundDuration` en `WaveConfig`.
    - Para sumar solo el audio a una escena existente, sin regenerarla: **Opti > Audio > Agregar sonidos de prueba**. Crea clips, `SoundCue` y `AudioConfig` en `Assets/_Project/Audio/Placeholder` (fuera de `Generated/`) y los asigna al `GameConfig` del proyecto (o al seleccionado, si hay varios).
 4. Si un cambio agrega prefabs o configs nuevas, hay que volver a correr el menú (regenera `Generated/`; las configs personalizadas conviene duplicarlas fuera de esa carpeta).

@@ -36,9 +36,9 @@ Assets/_Project/
     Game/Progression/       Experiencia, gemas/curaciones (PickupSystem) y UpgradeSystem
     Game/Waves/             RoundSystem: 20 rondas, curvas de dificultad, élite cada 5
     Game/Flow/              GameFlow: menú → jugando ⇄ pausa → victoria/derrota
-    Game/UI/                GameUiPresenter (UI Toolkit)
+    Game/UI/                GameUiPresenter + pantallas (Canvas uGUI armado por código)
     Game/View/              Cámara
-  UI/                       GameUI.uxml, GameUI.uss, tema runtime
+  UI/                       Sprites/ (PNG del atlas), Fonts/ (TTF), Skin/ (atlas, fuentes SDF y UiSkin generados)
   Editor/                   Menú "Opti > Crear escena de prueba"
   Tests/EditMode/           Tests del core (Window > General > Test Runner)
 ```
