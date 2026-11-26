@@ -49,6 +49,7 @@ Esta es la parte que más depende del asset de la Asset Store. **Primero hay que
 | ✅ | **Sin sombras en lo chico.** Proyectiles, pickups y partículas no proyectan sombras. | `ShadowCastingMode.Off` en el generador de escena |
 | 🔜 | **SRP Batcher.** Verificar que esté activo en el URP Asset y que los shaders del asset importado sean compatibles. | URP Asset > *SRP Batcher*. Los shaders incompatibles aparecen en el Frame Debugger. |
 | ✅ | **Static Batching** del escenario. | Los prefabs del pack vienen con todos los flags estáticos: piso, paredes, plataforma, barandas, columnas y props se juntan en el build. El barril rompible (lo mueve el pool) va sin flags. |
+| ✅ | **Variedad con pocos materiales.** El piso y las paredes mezclan las texturas v1/v2/v3 del pack con unos pocos tintes (6 materiales de piso y 3 de pared, todos con GPU Instancing), repartidos por zonas grandes con ruido Perlin. Cada material extra es un lote más del static batching, por eso la variedad sale de zonas y props, no de un material por baldosa. | `Editor/DungeonMaterials.cs`, `DungeonArenaBuilder.FloorMaterialAt` |
 | 🔜 | **Reducir materiales.** Unificar los materiales del asset y usar un atlas de texturas cuando compartan shader. | Cada material distinto rompe el batch. |
 | 🔜 | **Combinar meshes** de props repetidos que no se mueven. | `Mesh.CombineMeshes` o una herramienta del editor |
 | 🔜 | **LOD Groups** para los modelos pesados del asset. | Componente LOD Group con 2 o 3 niveles |

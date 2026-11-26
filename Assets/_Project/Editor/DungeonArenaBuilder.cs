@@ -80,6 +80,44 @@ namespace Opti.Editor
             "P_PROP_debris_stones_dungeon_01", "P_PROP_debris_stones_dungeon_03", "P_PROP_skeleton_bonepile_dungeon_01"
         };
 
+        private static readonly string[] Rugs =
+        {
+            "P_PROP_rug_dungeon_01", "P_PROP_rug_dungeon_02", "P_PROP_rug_dungeon_03", "P_PROP_rug_dungeon_04", "P_PROP_rug_dungeon_05"
+        };
+
+        private static readonly string[] Banners =
+        {
+            "P_PROP_flag_dungeon_01", "P_PROP_flag_dungeon_02", "P_PROP_flag_dungeon_03", "P_PROP_flag_dungeon_04",
+            "P_PROP_flag_dungeon_05", "P_PROP_flag_dungeon_06", "P_PROP_flag_dungeon_07", "P_PROP_flag_dungeon_08", "P_PROP_flag_dungeon_09"
+        };
+
+        /// <summary>Pasto, plantas, piedras sueltas y baldosas rotas para romper el piso parejo.</summary>
+        private static readonly string[] FloorScatter =
+        {
+            "P_PROP_vegetation_grass_dungeon_01", "P_PROP_vegetation_grass_dungeon_02", "P_PROP_vegetation_grass_dungeon_03",
+            "P_PROP_vegetation_dungeon_01", "P_PROP_vegetation_dungeon_03", "P_PROP_vegetation_dungeon_05", "P_PROP_vegetation_dungeon_07",
+            "P_MOD_Floor_01_O_singlestone_broken_1", "P_MOD_Floor_01_O_singlestone_broken_3", "P_MOD_Floor_01_O_singlestone_broken_5",
+            "P_MOD_Floor_01_O_singlestone_broken_7", "P_PROP_debris_stones_dungeon_02", "P_PROP_debris_stones_dungeon_04",
+            "P_PROP_dirtpile_dungeon_02", "P_PROP_dirtpile_dungeon_03"
+        };
+
+        /// <summary>
+        /// Una temática por esquina, para que cada zona del mapa se reconozca de un vistazo y tenga su propio color:
+        /// cementerio (piedra y pasto), mina (vetas de cobre, oro, plata y hierro), prisión (jaulas y trampas) y
+        /// biblioteca (madera y libros de colores).
+        /// </summary>
+        private static readonly string[][] CornerThemes =
+        {
+            new[] { "P_PROP_gravestone_dungeon_01", "P_PROP_gravestone_dungeon_02", "P_PROP_gravestone_dungeon_03", "P_PROP_tomb_dungeon_01",
+                    "P_PROP_tomb_dungeon_02", "P_PROP_coffin_dungeon", "P_PROP_vegetation_grass_dungeon_01", "P_PROP_vegetation_dungeon_02" },
+            new[] { "P_PROP_orevein_copper_dungeon", "P_PROP_orevein_gold_dungeon", "P_PROP_orevein_silver_dungeon", "P_PROP_orevein_iron_dungeon",
+                    "P_PROP_cart_dungeon_01", "P_PROP_wheel_dungeon_01", "P_PROP_shovel_dungeon", "P_PROP_goldpile_dungeon_02" },
+            new[] { "P_PROP_cage_dungeon_01", "P_PROP_cage_dungeon_02", "P_PROP_cage_dungeon_03", "P_PROP_trap_floor_dungeon_01",
+                    "P_PROP_trap_floor_dungeon_03", "P_PROP_handcuff_dungeon", "COMP_PROP_skeleton_dungeon_01", "P_PROP_skeleton_bonepile_dungeon_01" },
+            new[] { "P_PROP_bookshelf_dungeon_01", "P_PROP_bookshelf_dungeon_03", "P_PROP_table_dungeon_01", "P_PROP_chair_01_dungeon",
+                    "P_PROP_stool_01_dungeon", "P_PROP_bookpile_dungeon_01", "P_PROP_readingstand_dungeon", "P_PROP_altar_dungeon_01" }
+        };
+
         /// <summary>Barril del pack que se usa como objeto rompible que suelta power-ups.</summary>
         private const string BreakableBarrel = "P_PROP_barrel_dungeon_01";
 
@@ -183,6 +221,9 @@ namespace Opti.Editor
             BuildRailingRing(Group("Railings", parent));
             BuildCornerClusters(Group("CornerColumns", parent), random);
             BuildWallProps(Group("Props", parent), half, random);
+            BuildBanners(Group("Banners", parent), half, random);
+            BuildThemedCorners(Group("Corners", parent), random);
+            ScatterFloorDecor(Group("FloorDecor", parent), random);
             BuildTorches(Group("Torches", parent), half);
             AddSafetyGround(parent, half);
             SanctuaryLighting.AddProbes(Group("Probes", parent), halfExtents, SanctuaryHalf, PlatformHeight);
@@ -223,11 +264,31 @@ namespace Opti.Editor
                 if (tile == null)
                     continue;
                 tile.name = $"Floor_{x}_{z}";
+                DungeonMaterials.Swap(tile, DungeonMaterials.Original(true), FloorMaterialAt(center));
                 // El GroundCollider de seguridad ya cubre todo el piso: 400 MeshColliders más serían redundantes.
                 StripColliders(tile);
                 // El piso es plano y no tapa nada: no sirve como oclusor, solo como oclusionado.
                 RemoveStaticFlags(tile, StaticEditorFlags.OccluderStatic);
             }
+        }
+
+        /// <summary>
+        /// Zonas de piso: adentro del anillo una piedra ritual cálida, y afuera manchas grandes (ruido Perlin de baja
+        /// frecuencia) de piedra gris, piedra con musgo y piedra fría. Manchas grandes en lugar de baldosas al azar:
+        /// se lee como desgaste del lugar y no como ruido, y solo suma 4 materiales al static batching.
+        /// </summary>
+        private static Material FloorMaterialAt(Vector3 center)
+        {
+            var ring = Mathf.Max(Mathf.Abs(center.x), Mathf.Abs(center.z));
+            if (ring < RingHalf)
+                return DungeonMaterials.Floor(1, "ritual", new Color(1f, 0.88f, 0.74f));
+
+            var noise = Mathf.PerlinNoise(center.x * 0.045f + 11.3f, center.z * 0.045f + 7.1f);
+            if (noise < 0.4f)
+                return DungeonMaterials.Floor(2, "moss", new Color(0.78f, 0.92f, 0.72f));
+            if (noise < 0.6f)
+                return DungeonMaterials.Floor(3, "plain", Color.white);
+            return DungeonMaterials.Floor(1, "cold", new Color(0.82f, 0.88f, 1f));
         }
 
         private static bool UnderPlatform(Vector3 point)
@@ -238,15 +299,15 @@ namespace Opti.Editor
             for (var x = 0; x < tilesX; x++)
             {
                 var px = -half.x + (x + 0.5f) * Tile;
-                Place(Wall, parent, 0f, new Vector3(px, 0f, half.y), Anchor.Bottom);
-                Place(Wall, parent, 0f, new Vector3(px, 0f, -half.y), Anchor.Bottom);
+                PlaceWall(parent, 0f, new Vector3(px, 0f, half.y));
+                PlaceWall(parent, 0f, new Vector3(px, 0f, -half.y));
             }
 
             for (var z = 0; z < tilesZ; z++)
             {
                 var pz = -half.y + (z + 0.5f) * Tile;
-                Place(Wall, parent, 90f, new Vector3(half.x, 0f, pz), Anchor.Bottom);
-                Place(Wall, parent, 90f, new Vector3(-half.x, 0f, pz), Anchor.Bottom);
+                PlaceWall(parent, 90f, new Vector3(half.x, 0f, pz));
+                PlaceWall(parent, 90f, new Vector3(-half.x, 0f, pz));
             }
 
             // Columnas en las esquinas y cada 8 m del lado de adentro, para tapar las uniones y dar ritmo.
@@ -266,6 +327,22 @@ namespace Opti.Editor
         }
 
         /// <summary>
+        /// Pared con una de tres texturas del pack (v1, v2, v3) según un ruido a lo largo del borde: tramos de varios
+        /// metros con la misma piedra, como reparaciones de distintas épocas.
+        /// </summary>
+        private static void PlaceWall(Transform parent, float yaw, Vector3 position)
+        {
+            var wall = Place(Wall, parent, yaw, position, Anchor.Bottom);
+            var noise = Mathf.PerlinNoise(position.x * 0.07f + 3.7f, position.z * 0.07f + 19.2f);
+            var material = noise < 0.35f
+                ? DungeonMaterials.Wall(2, "plain", Color.white)
+                : noise < 0.65f
+                    ? DungeonMaterials.Wall(1, "plain", Color.white)
+                    : DungeonMaterials.Wall(3, "plain", Color.white);
+            DungeonMaterials.Swap(wall, DungeonMaterials.Original(false), material);
+        }
+
+        /// <summary>
         /// Plataforma central de 16 x 16 m (4 x 4 bloques Base de 2 m) con una escalera de 4 m de ancho en el centro de
         /// cada lado, un brasero con fuego y luz en tiempo real en cada esquina y el tesoro en el medio.
         /// </summary>
@@ -280,6 +357,8 @@ namespace Opti.Editor
                 // Va sin collider porque el BoxCollider del bloque ya llega a esa altura.
                 var cap = Place(FloorTiles[0], parent, 90f * random.Next(4), blockCenter + Vector3.up * PlatformHeight, Anchor.Top);
                 StripColliders(cap);
+                // Arriba del santuario, la piedra v2 más oscura y rojiza: se distingue del piso de abajo a primera vista.
+                DungeonMaterials.Swap(cap, DungeonMaterials.Original(true), DungeonMaterials.Floor(2, "sanctum", new Color(0.86f, 0.7f, 0.62f)));
                 RemoveStaticFlags(cap, StaticEditorFlags.OccluderStatic);
             }
 
@@ -293,6 +372,11 @@ namespace Opti.Editor
             for (var sx = -1; sx <= 1; sx += 2)
             for (var sz = -1; sz <= 1; sz += 2)
                 PlaceBrazier(parent, new Vector3(sx * inset, PlatformHeight, sz * inset));
+
+            // Alfombras: una grande en el centro y una al pie de cada escalera, en el piso.
+            PlaceDecor(Pick(Rugs, random), parent, 0f, Vector3.up * PlatformHeight);
+            foreach (var foot in new[] { new Vector3(0f, 0f, -14f), new Vector3(0f, 0f, 14f), new Vector3(14f, 0f, 0f), new Vector3(-14f, 0f, 0f) })
+                PlaceDecor(Pick(Rugs, random), parent, Mathf.Abs(foot.x) > 0f ? 90f : 0f, foot);
 
             // El tesoro en el centro, separado para que no tape al jugador que arranca ahí.
             var treasure = new[] { new Vector3(-2.5f, 0f, 2.5f), new Vector3(2.5f, 0f, 2.5f), new Vector3(0f, 0f, 4f) };
@@ -475,6 +559,91 @@ namespace Opti.Editor
         }
 
         /// <summary>
+        /// Estandartes colgados en las paredes, dos por lado, entre las antorchas. Se ubican por bounds: el lado más
+        /// fino del modelo queda contra la cara interna de la pared y la parte de arriba a 3,3 m.
+        /// </summary>
+        private static void BuildBanners(Transform parent, Vector2 half, System.Random random)
+        {
+            const float wallFace = 0.25f;
+            for (var side = 0; side < 4; side++)
+            {
+                var alongX = side < 2;
+                var sign = side % 2 == 0 ? 1f : -1f;
+                foreach (var along in new[] { -Tile * 5f, -Tile, Tile, Tile * 5f })
+                {
+                    var name = Pick(Banners, random);
+                    var banner = PlaceDecor(name, parent, alongX ? 0f : 90f, Vector3.zero, Anchor.Top);
+                    if (banner == null)
+                        continue;
+                    // El lado fino tiene que quedar perpendicular a la pared: si no, se gira 90°.
+                    var size = WorldBounds(banner).size;
+                    if (alongX != size.x >= size.z)
+                    {
+                        Object.DestroyImmediate(banner);
+                        banner = PlaceDecor(name, parent, alongX ? 90f : 0f, Vector3.zero, Anchor.Top);
+                        size = WorldBounds(banner).size;
+                    }
+
+                    var thin = (alongX ? size.z : size.x) * 0.5f;
+                    var across = sign * ((alongX ? half.y : half.x) - wallFace - thin - 0.02f);
+                    banner.transform.position += alongX ? new Vector3(along, 3.3f, across) : new Vector3(across, 3.3f, along);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Ocho props de la temática de cada esquina, alrededor del punto medio entre el anillo y el grupo de columnas.
+        /// Sin colliders (son decoración), así que no cambian por dónde caminan los enemigos.
+        /// </summary>
+        private static void BuildThemedCorners(Transform parent, System.Random random)
+        {
+            var corners = new[] { new Vector2(1f, 1f), new Vector2(-1f, 1f), new Vector2(1f, -1f), new Vector2(-1f, -1f) };
+            for (var c = 0; c < corners.Length; c++)
+            {
+                var theme = CornerThemes[c];
+                var center = new Vector3(corners[c].x * 22f, 0f, corners[c].y * 22f);
+                for (var i = 0; i < theme.Length; i++)
+                {
+                    // En abanico alrededor del centro de la zona, a 2-5 m, sin pisar el anillo ni las columnas.
+                    var angle = (i / (float)theme.Length) * Mathf.PI * 2f + (float)random.NextDouble() * 0.4f;
+                    var radius = 2f + (float)random.NextDouble() * 3f;
+                    var position = center + new Vector3(Mathf.Cos(angle) * radius, 0f, Mathf.Sin(angle) * radius);
+                    if (!IsFreeForDecor(position))
+                        continue;
+                    PlaceDecor(theme[i], parent, (float)random.NextDouble() * 360f, position);
+                }
+            }
+        }
+
+        /// <summary>Pasto, plantas y baldosas rotas sueltas por el piso exterior, más densas donde hay musgo.</summary>
+        private static void ScatterFloorDecor(Transform parent, System.Random random)
+        {
+            const int attempts = 140;
+            for (var i = 0; i < attempts; i++)
+            {
+                var position = new Vector3(((float)random.NextDouble() * 2f - 1f) * 35f, 0f, ((float)random.NextDouble() * 2f - 1f) * 35f);
+                if (!IsFreeForDecor(position))
+                    continue;
+                // Donde el ruido marca musgo hay más pasto; en la piedra fría casi nada.
+                var noise = Mathf.PerlinNoise(position.x * 0.045f + 11.3f, position.z * 0.045f + 7.1f);
+                if ((float)random.NextDouble() > 1.1f - noise * 1.4f)
+                    continue;
+                PlaceDecor(Pick(FloorScatter, random), parent, (float)random.NextDouble() * 360f, position);
+            }
+        }
+
+        /// <summary>Fuera del santuario y sus escaleras, del anillo de barandas, de las columnas de las esquinas y del borde.</summary>
+        private static bool IsFreeForDecor(Vector3 position)
+        {
+            var ring = Mathf.Max(Mathf.Abs(position.x), Mathf.Abs(position.z));
+            if (ring < SanctuaryHalf + 5f || Mathf.Abs(ring - RingHalf) < 1.5f || ring > 35f)
+                return false;
+            var cx = Mathf.Abs(position.x) - CornerCluster;
+            var cz = Mathf.Abs(position.z) - CornerCluster;
+            return cx * cx + cz * cz > 3.5f * 3.5f;
+        }
+
+        /// <summary>
         /// Collider de seguridad justo debajo del piso: si un raycast de enemigos o barriles cae en la unión entre
         /// dos baldosas, igual encuentra el suelo a la misma altura.
         /// </summary>
@@ -494,9 +663,10 @@ namespace Opti.Editor
         /// cada caster suma draw calls al shadow map), iluminado por light probes en lugar de ocupar lightmap y sin
         /// flag de oclusor (un prop chico no tapa nada).
         /// </summary>
-        private static GameObject PlaceDecor(string prefabName, Transform parent, float yaw, Vector3 position)
+        private static GameObject PlaceDecor(string prefabName, Transform parent, float yaw, Vector3 position,
+            Anchor anchor = Anchor.Bottom)
         {
-            var prop = Place(prefabName, parent, yaw, position, Anchor.Bottom);
+            var prop = Place(prefabName, parent, yaw, position, anchor);
             if (prop == null)
                 return null;
             StripColliders(prop);
