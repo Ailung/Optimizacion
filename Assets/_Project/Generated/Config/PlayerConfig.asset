@@ -18,7 +18,7 @@ MonoBehaviour:
   maxHealth: 100
   pickupRadius: 3
   invulnerability: 0.35
-  radius: 0.5
+  radius: 0.4
   damageFeedback:
     flashColor: {r: 1, g: 0.15, b: 0.15, a: 1}
     flashDuration: 0.15

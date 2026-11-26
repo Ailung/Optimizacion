@@ -82,7 +82,8 @@ namespace Opti.Editor
             var knifeView = WeaponPrefabBuilder.CreateKnife("Projectile_Knife", palette, PrefabsPath)
                 ?? CreateGlowPrefab("Projectile_Knife", PrimitiveType.Cube, new Color(0.8f, 0.9f, 1f), new Vector3(0.12f, 0.12f, 0.7f));
             var orbView = WeaponPrefabBuilder.CreateShield("Projectile_Orb", palette, MeshesPath, PrefabsPath);
-            var enemyShotView = CreateGlowPrefab("Projectile_Enemy", PrimitiveType.Sphere, new Color(1f, 0.2f, 0.8f), Vector3.one * 0.4f);
+            // Proyectil del hechicero: esquirla maldita roja (el azul es del jugador), ver PickupPrefabBuilder.
+            var enemyShotView = PickupPrefabBuilder.CreateCursedShard("Projectile_Enemy", MaterialsPath, MeshesPath, PrefabsPath);
             // Almas de XP (3 tamaños) y pergaminos: un rollo con el sello del color de cada efecto (los mismos de la UI).
             var soulSmall = PickupPrefabBuilder.CreateSoul("Pickup_Soul_Small", 0, MaterialsPath, PrefabsPath);
             var soulMedium = PickupPrefabBuilder.CreateSoul("Pickup_Soul_Medium", 1, MaterialsPath, PrefabsPath);
@@ -97,11 +98,15 @@ namespace Opti.Editor
             // Azul, el acento del jugador (antes era amarillo).
             var shieldAura = CreateShieldAuraPrefab("Shield_Aura", new Color(0.35f, 0.55f, 1f, 0.25f));
 
-            var player = Save(New<PlayerConfig>(), "PlayerConfig");
+            // Radios de colisión (en el plano) medidos sobre los modelos de Content/Personajes: cubren ~el 90% de los
+            // vértices del cuerpo; quedan afuera solo las puntas de espada, escudo y bastón. Antes: 0,5/0,5/0,5/0,4.
+            var player = New<PlayerConfig>();
+            player.radius = models ? 0.4f : 0.5f;
+            Save(player, "PlayerConfig");
 
-            var melee = Enemy("Enemy_Melee", EnemyKind.Melee, meleeView, 10f, 3f, 8f, 0.6f, 1f, 1, 0f, 0.5f);
-            var ranged = Enemy("Enemy_Ranged", EnemyKind.Ranged, rangedView, 8f, 2.5f, 6f, 10f, 2.5f, 2, 9f, 0.5f);
-            var kamikaze = Enemy("Enemy_Kamikaze", EnemyKind.Kamikaze, kamikazeView, 5f, 6.5f, 20f, 0.8f, 0f, 2, 2.5f, 0.4f);
+            var melee = Enemy("Enemy_Melee", EnemyKind.Melee, meleeView, 10f, 3f, 8f, 0.6f, 1f, 1, 0f, models ? 0.35f : 0.5f);
+            var ranged = Enemy("Enemy_Ranged", EnemyKind.Ranged, rangedView, 8f, 2.5f, 6f, 10f, 2.5f, 2, 9f, models ? 0.4f : 0.5f);
+            var kamikaze = Enemy("Enemy_Kamikaze", EnemyKind.Kamikaze, kamikazeView, 5f, 6.5f, 20f, 0.8f, 0f, 2, 2.5f, models ? 0.35f : 0.4f);
 
             var bladeView = WeaponPrefabBuilder.CreateSlashArc("Projectile_Slash", MaterialsPath, MeshesPath, PrefabsPath)
                 ?? CreateBladePrefab("Projectile_Slash", new Color(0.85f, 0.95f, 1f));

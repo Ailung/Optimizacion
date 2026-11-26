@@ -14,7 +14,8 @@ namespace Opti.Game.Weapons
     /// </summary>
     public sealed class OrbitWeapon : WeaponBase
     {
-        private const float OrbRadius = 0.7f;
+        // Radio de golpe de cada escudo: el modelo mide 0,9 m de diámetro (antes 0,7, pegaba lejos del escudo).
+        private const float OrbRadius = 0.5f;
         // Cuánto se inclina el frente de cada vista hacia arriba (1 = 45°; 2,5 ≈ 68°). La cámara mira 55° hacia
         // abajo: con 2,5 el escudo más lejano todavía muestra el frente (~55° respecto de la cámara).
         private const float FaceUpTilt = 2.5f;
