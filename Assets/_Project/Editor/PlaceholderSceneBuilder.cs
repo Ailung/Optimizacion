@@ -77,9 +77,13 @@ namespace Opti.Editor
             var kamikazeView = (models ? CharacterModelsSetup.EnemyPrefab(EnemyKind.Kamikaze) : null)
                 ?? CreateEnemyPrefab("Enemy_Kamikaze", PrimitiveType.Sphere, new Color(1f, 0.55f, 0.1f), new Vector3(0.8f, 0.8f, 0.8f), 0.45f);
 
-            var knifeView = CreateGlowPrefab("Projectile_Knife", PrimitiveType.Cube, new Color(0.8f, 0.9f, 1f), new Vector3(0.12f, 0.12f, 0.7f));
-            var orbView = CreateGlowPrefab("Projectile_Orb", PrimitiveType.Sphere, new Color(0.2f, 0.9f, 1f), Vector3.one * 0.6f);
-            var enemyShotView = CreateGlowPrefab("Projectile_Enemy", PrimitiveType.Sphere, new Color(1f, 0.2f, 0.8f), Vector3.one * 0.4f);
+            // Armas "caballero sagrado": comparten el material de paleta de los personajes (ver WeaponPrefabBuilder).
+            var palette = CharacterModelsSetup.PaletteMaterial();
+            var knifeView = WeaponPrefabBuilder.CreateKnife("Projectile_Knife", palette, PrefabsPath)
+                ?? CreateGlowPrefab("Projectile_Knife", PrimitiveType.Cube, new Color(0.8f, 0.9f, 1f), new Vector3(0.12f, 0.12f, 0.7f));
+            var orbView = WeaponPrefabBuilder.CreateShield("Projectile_Orb", palette, MeshesPath, PrefabsPath);
+            // Proyectil del hechicero: esquirla maldita roja (el azul es del jugador), ver PickupPrefabBuilder.
+            var enemyShotView = PickupPrefabBuilder.CreateCursedShard("Projectile_Enemy", MaterialsPath, MeshesPath, PrefabsPath);
             // Almas de XP (3 tamaños) y pergaminos: un rollo con el sello del color de cada efecto (los mismos de la UI).
             var soulSmall = PickupPrefabBuilder.CreateSoul("Pickup_Soul_Small", 0, MaterialsPath, PrefabsPath);
             var soulMedium = PickupPrefabBuilder.CreateSoul("Pickup_Soul_Medium", 1, MaterialsPath, PrefabsPath);
@@ -94,18 +98,23 @@ namespace Opti.Editor
             // Azul, el acento del jugador (antes era amarillo).
             var shieldAura = CreateShieldAuraPrefab("Shield_Aura", new Color(0.35f, 0.55f, 1f, 0.25f));
 
-            var player = Save(New<PlayerConfig>(), "PlayerConfig");
+            // Radios de colisión (en el plano) medidos sobre los modelos de Content/Personajes: cubren ~el 90% de los
+            // vértices del cuerpo; quedan afuera solo las puntas de espada, escudo y bastón. Antes: 0,5/0,5/0,5/0,4.
+            var player = New<PlayerConfig>();
+            player.radius = models ? 0.4f : 0.5f;
+            Save(player, "PlayerConfig");
 
-            var melee = Enemy("Enemy_Melee", EnemyKind.Melee, meleeView, 10f, 3f, 8f, 0.6f, 1f, 1, 0f, 0.5f);
-            var ranged = Enemy("Enemy_Ranged", EnemyKind.Ranged, rangedView, 8f, 2.5f, 6f, 10f, 2.5f, 2, 9f, 0.5f);
-            var kamikaze = Enemy("Enemy_Kamikaze", EnemyKind.Kamikaze, kamikazeView, 5f, 6.5f, 20f, 0.8f, 0f, 2, 2.5f, 0.4f);
+            var melee = Enemy("Enemy_Melee", EnemyKind.Melee, meleeView, 10f, 3f, 8f, 0.6f, 1f, 1, 0f, models ? 0.35f : 0.5f);
+            var ranged = Enemy("Enemy_Ranged", EnemyKind.Ranged, rangedView, 8f, 2.5f, 6f, 10f, 2.5f, 2, 9f, models ? 0.4f : 0.5f);
+            var kamikaze = Enemy("Enemy_Kamikaze", EnemyKind.Kamikaze, kamikazeView, 5f, 6.5f, 20f, 0.8f, 0f, 2, 2.5f, models ? 0.35f : 0.4f);
 
-            var bladeView = CreateBladePrefab("Projectile_Slash", new Color(0.85f, 0.95f, 1f));
+            var bladeView = WeaponPrefabBuilder.CreateSlashArc("Projectile_Slash", MaterialsPath, MeshesPath, PrefabsPath)
+                ?? CreateBladePrefab("Projectile_Slash", new Color(0.85f, 0.95f, 1f));
 
             var slash = Weapon("Weapon_Melee", WeaponKind.Melee, "Tajo", "Golpe automático en semicírculo hacia el enemigo más cercano.", bladeView, 12f, 2.5f, 2.8f, 0f, 1);
             var knife = Weapon("Weapon_Knife", WeaponKind.Knife, "Cuchillos", "Lanza cuchillos al enemigo más cercano.", knifeView, 8f, 1.2f, 0f, 18f, 1);
-            var orbit = Weapon("Weapon_Orbit", WeaponKind.Orbit, "Orbes", "Orbes que giran a tu alrededor.", orbView, 6f, 0.5f, 2.6f, 180f, 2);
-            var lightning = Weapon("Weapon_Lightning", WeaponKind.Lightning, "Rayo", "Rayos sobre enemigos cercanos.", null, 20f, 3f, 14f, 0f, 2);
+            var orbit = Weapon("Weapon_Orbit", WeaponKind.Orbit, "Escudos", "Escudos guardianes que giran a tu alrededor.", orbView, 6f, 0.5f, 2.6f, 180f, 2);
+            var lightning = Weapon("Weapon_Lightning", WeaponKind.Lightning, "Rayo", "Lanzas de luz sobre los enemigos cercanos.", null, 20f, 3f, 14f, 0f, 2);
 
             var catalog = New<UpgradeCatalog>();
             catalog.startingWeapon = slash;
@@ -146,7 +155,7 @@ namespace Opti.Editor
                 Vfx(VfxKind.Death, CreateBurst("Vfx_Death", new Color(0.9f, 0.15f, 0.15f), 18, 5f, 0.5f, 0.2f, ParticleSystemShapeType.Sphere, false), 0.7f, 64),
                 Vfx(VfxKind.Explosion, CreateBurst("Vfx_Explosion", new Color(1f, 0.5f, 0.1f), 40, 9f, 0.6f, 0.35f, ParticleSystemShapeType.Sphere, true), 0.8f, 16),
                 Vfx(VfxKind.Slash, CreateBurst("Vfx_Slash", new Color(0.9f, 0.95f, 1f), 30, 7f, 0.25f, 0.18f, ParticleSystemShapeType.Cone, false), 0.4f, 8),
-                Vfx(VfxKind.Lightning, CreateBurst("Vfx_Lightning", new Color(0.6f, 0.8f, 1f), 30, 12f, 0.3f, 0.2f, ParticleSystemShapeType.Cone, true), 0.5f, 16),
+                Vfx(VfxKind.Lightning, CreateLightning(), 0.7f, 16),
                 Vfx(VfxKind.LevelUp, CreateBurst("Vfx_LevelUp", new Color(1f, 0.85f, 0.2f), 60, 6f, 1f, 0.25f, ParticleSystemShapeType.Sphere, false), 1.2f, 2),
                 Vfx(VfxKind.Collect, CreateBurst("Vfx_Collect", new Color(0.45f, 0.7f, 1f), 12, 3f, 0.35f, 0.12f, ParticleSystemShapeType.Sphere, false), 0.5f, 24),
                 Vfx(VfxKind.HolyBurst, CreateBurst("Vfx_HolyBurst", new Color(0.7f, 0.9f, 1f), 80, 16f, 0.6f, 0.3f, ParticleSystemShapeType.Circle, true), 0.8f, 2)
@@ -309,7 +318,19 @@ namespace Opti.Editor
             return SavePrefab(root, name);
         }
 
+        /// <summary>Rayo: chispas que suben, más la lanza de luz y el círculo rúnico. Sin luz puntual.</summary>
+        private static GameObject CreateLightning()
+        {
+            var root = BuildBurst("Vfx_Lightning", new Color(0.6f, 0.8f, 1f), 24, 12f, 0.3f, 0.15f, ParticleSystemShapeType.Cone, false);
+            WeaponPrefabBuilder.AddLightningBeam(root, MaterialsPath, MeshesPath);
+            return SavePrefab(root, "Vfx_Lightning");
+        }
+
         private static GameObject CreateBurst(string name, Color color, int count, float speed, float lifetime, float size,
+            ParticleSystemShapeType shapeType, bool withLight)
+            => SavePrefab(BuildBurst(name, color, count, speed, lifetime, size, shapeType, withLight), name);
+
+        private static GameObject BuildBurst(string name, Color color, int count, float speed, float lifetime, float size,
             ParticleSystemShapeType shapeType, bool withLight)
         {
             var root = new GameObject(name);
@@ -357,7 +378,7 @@ namespace Opti.Editor
                 light.shadows = LightShadows.None;
             }
 
-            return SavePrefab(root, name);
+            return root;
         }
 
         private static GameObject CreatePrimitive(PrimitiveType type, Transform parent, Material material, Vector3 scale, Vector3 position)

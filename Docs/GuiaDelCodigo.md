@@ -85,7 +85,7 @@ Se usan pools para enemigos, proyectiles (los del jugador y los enemigos), almas
 3. **EnemySystem**:
    - para cada enemigo, le pregunta a su comportamiento (`MeleeBehaviour`, `RangedBehaviour` o `KamikazeBehaviour`) hacia dónde moverse y si ataca;
    - si la recta hasta el jugador está bloqueada (baranda, columnas, la plataforma vista desde abajo), cambia esa dirección por la del **flow field** de `NavigationField`, que lleva por los huecos del anillo y las escaleras;
-   - les suma una fuerza de separación para que no se encimen;
+   - les suma una fuerza de separación para que no se encimen, y no los deja entrar en el cuerpo del jugador (la suma de los dos radios, en el plano);
    - frena los pasos inválidos (más de 0,6 m de desnivel) deslizándolos contra el borde, y les da la altura del piso leyendo la grilla de alturas (sin `LevelConfig`, vuelve al raycast al piso cada 4 frames);
    - reconstruye la **grilla espacial**.
 4. **ProjectileSystem** mueve las balas y, consultando la grilla, chequea si tocaron algo.
@@ -102,14 +102,17 @@ Para saber qué enemigos tocó una bala, lo ingenuo es comparar la bala contra *
 
 `SpatialGrid` divide el mapa en celdas de 2×2 m. Cada frame anota en qué celda está cada enemigo, y una consulta por radio solo mira las celdas cercanas. Así se reemplazan las colisiones físicas (`OnTriggerEnter`, que además necesitaría un MonoBehaviour por enemigo) por cuentas de distancia baratas.
 
+Cada cuerpo es un círculo en el plano: `EnemyConfig.radius` y `PlayerConfig.radius`. Los valores salen de medir los modelos de `Content/Personajes` (el radio que cubre ~90% de los vértices del cuerpo, sin las puntas de espada, escudo o bastón): caballero 0,4, esqueleto 0,35, hechicero 0,4 y goblin 0,35 (antes 0,5 / 0,5 / 0,5 / 0,4). Un golpe toca a un enemigo cuando el área del arma llega al borde de su círculo.
+
 ## 9. Armas y upgrades
 
 - `IWeapon` / `WeaponBase` resuelven el nivel, el cooldown (escalado por velocidad de ataque) y el daño (escalado por nivel y pasivas).
 - Hay cuatro armas:
-  - **Tajo** (melee inicial): golpe en semicírculo cada 2,5 s, orientado hacia el enemigo más cercano.
-  - **Cuchillos:** proyectiles al enemigo más cercano.
-  - **Orbes:** giran alrededor tuyo.
-  - **Rayo:** cae sobre los enemigos más cercanos.
+  - **Tajo** (melee inicial): golpe en semicírculo cada 2,5 s, orientado hacia el enemigo más cercano. Se ve como una media luna de acero del tamaño del área de daño.
+  - **Cuchillos:** dagas arrojadizas al enemigo más cercano (la punta mira hacia donde vuelan; el prefab la escala a ~0,9 m para que se lea desde la cámara).
+  - **Escudos** (`WeaponKind.Orbit`): escudos guardianes que giran alrededor tuyo, con el frente hacia afuera y muy inclinado hacia arriba (`OrbitWeapon.FaceUpTilt`), así se ven de frente desde la cámara en toda la vuelta.
+  - **Rayo:** una lanza de luz con un círculo rúnico cae sobre los enemigos más cercanos. La lanza se apaga hacia arriba con una textura de degradé y las chispas son puntos suaves aditivos.
+  - Los modelos y efectos los genera `Editor/WeaponPrefabBuilder` al crear la escena de prueba. La daga sale de `Content/Models/Armas/Daga.fbx` (fuente en `Art/Armas/Armas.blend`); si no está, queda el cubo de prueba.
 - **Autoapuntado:** las armas buscan el objetivo con `IEnemyRegistry.FindNearest`, que usa la grilla espacial, y calculan la dirección con `AutoAim.DirectionTo`. Si no hay ningún enemigo en rango, atacan hacia donde mira el jugador.
 - **Al subir de nivel**, `ExperienceSystem` publica `LevelUpReached` y `UpgradeSystem` pausa el juego y ofrece 3 opciones. Se aplican las reglas de tu concept: máximo 5 upgrades distintos, cada uno hasta nivel 5, y el Tajo no cuenta para el máximo.
 

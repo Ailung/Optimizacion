@@ -32,7 +32,7 @@ Assets/_Project/
     Game/Spatial/           SpatialGrid: consultas por radio en O(vecinos); NavigationField: alturas y flow field de enemigos
     Game/Combat/            CombatService (golpes en área/cono) y DestructibleSystem
     Game/Projectiles/       ProjectileSystem (jugador y enemigos)
-    Game/Weapons/           WeaponSystem + armas: Tajo (melee), Cuchillos, Orbes, Rayo
+    Game/Weapons/           WeaponSystem + armas: Tajo (melee), Cuchillos, Escudos (orbitan), Rayo
     Game/Progression/       Experiencia, almas/curaciones/pergaminos (PickupSystem, PowerUpEffects) y UpgradeSystem
     Game/Waves/             RoundSystem: 20 rondas, curvas de dificultad, élite cada 5
     Game/Flow/              GameFlow: menú → jugando ⇄ pausa → victoria/derrota

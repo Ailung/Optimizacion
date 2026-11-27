@@ -10,29 +10,33 @@ namespace Opti.Game.Weapons
     /// <summary>
     /// Ataque inicial: tajo automático en semicírculo. Con autoapuntado: se orienta hacia el enemigo
     /// más cercano dentro del rango de adquisición; si no hay ninguno, golpea hacia donde mira el jugador.
-    /// La hoja (projectilePrefab del config) se crea una sola vez y se reutiliza en cada golpe:
-    /// barre el arco con una curva ease-out y deja un trail.
+    /// La vista (projectilePrefab del config) es una media luna de radio 1 centrada en +Z que se crea una sola
+    /// vez y se reutiliza: se escala al rango del golpe (muestra el área real de daño) y el shader
+    /// <c>Opti/SlashArc</c> la "dibuja" de punta a punta. El avance y el desvanecido se pasan con un
+    /// MaterialPropertyBlock reutilizado: sin TrailRenderer, sin materiales nuevos y sin alocaciones por frame.
     /// </summary>
     public sealed class MeleeWeapon : WeaponBase
     {
         private const float ConeMinDot = 0f; // 180 grados
         private const float AcquireRangeMultiplier = 2.5f;
-        private const float SwingArcDegrees = 180f;
         private const float SwingDuration = 0.18f;
-        // Tiempo extra con la hoja oculta pero activa, para que el trail termine de desvanecerse.
-        private const float TrailFadeTime = 0.2f;
+        // Tiempo que tarda la media luna en desvanecerse después del barrido.
+        private const float FadeDuration = 0.2f;
+
+        private static readonly int ProgressId = Shader.PropertyToID("_Progress");
+        private static readonly int FadeId = Shader.PropertyToID("_Fade");
 
         private readonly IPlayerTarget _player;
         private readonly IEnemyRegistry _enemies;
         private readonly ICombatService _combat;
         private readonly IVfxService _vfx;
 
-        private readonly GameObject _blade;
-        private readonly Transform _bladeTransform;
-        private readonly Renderer[] _bladeRenderers;
-        private readonly TrailRenderer _trail;
+        private readonly GameObject _arc;
+        private readonly Transform _arcTransform;
+        private readonly Renderer[] _arcRenderers;
+        private readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
         private float _swingTime = -1f;
-        private float _swingYaw;
+        private Quaternion _swingRotation;
 
         public MeleeWeapon(WeaponConfig config, PlayerStats stats, IPlayerTarget player, IEnemyRegistry enemies,
             ICombatService combat, IVfxService vfx, Transform viewRoot)
@@ -46,11 +50,10 @@ namespace Opti.Game.Weapons
             if (config.projectilePrefab == null)
                 return;
 
-            _blade = Object.Instantiate(config.projectilePrefab, viewRoot);
-            _bladeTransform = _blade.transform;
-            _bladeRenderers = _blade.GetComponentsInChildren<MeshRenderer>(true);
-            _trail = _blade.GetComponentInChildren<TrailRenderer>(true);
-            _blade.SetActive(false);
+            _arc = Object.Instantiate(config.projectilePrefab, viewRoot);
+            _arcTransform = _arc.transform;
+            _arcRenderers = _arc.GetComponentsInChildren<Renderer>(true);
+            _arc.SetActive(false);
         }
 
         private float Range => Config.range * (1f + 0.1f * (Level - 1));
@@ -72,22 +75,17 @@ namespace Opti.Game.Weapons
 
         private void StartSwing(Vector3 facing)
         {
-            if (_blade == null)
+            if (_arc == null)
                 return;
 
-            _swingYaw = Quaternion.LookRotation(facing, Vector3.up).eulerAngles.y;
+            _swingRotation = Quaternion.LookRotation(facing, Vector3.up);
             _swingTime = 0f;
-            // El largo de la hoja acompaña al rango, que crece con el nivel.
-            _bladeTransform.localScale = new Vector3(1f, 1f, Range);
-            PlaceBlade(0f);
-            SetBladeVisible(true);
-            _blade.SetActive(true);
-
-            if (_trail != null)
-            {
-                _trail.Clear();
-                _trail.emitting = true;
-            }
+            // El radio de la media luna es el rango del golpe, que crece con el nivel.
+            var range = Range;
+            _arcTransform.localScale = new Vector3(range, 1f, range);
+            _arcTransform.SetPositionAndRotation(_player.Position, _swingRotation);
+            ApplyLook(0f, 1f);
+            _arc.SetActive(true);
         }
 
         private void AnimateSwing(float deltaTime)
@@ -96,37 +94,34 @@ namespace Opti.Game.Weapons
                 return;
 
             _swingTime += deltaTime;
+            // Acompaña al jugador mientras dura el golpe, sin girar.
+            _arcTransform.SetPositionAndRotation(_player.Position, _swingRotation);
+
             if (_swingTime <= SwingDuration)
             {
                 // Ease-out cúbico: arranca rápido y frena al final del arco.
                 var t = 1f - Mathf.Pow(1f - _swingTime / SwingDuration, 3f);
-                PlaceBlade(t);
+                ApplyLook(t, 1f);
                 return;
             }
 
-            if (_trail != null && _trail.emitting)
+            var fade = 1f - (_swingTime - SwingDuration) / FadeDuration;
+            if (fade > 0f)
             {
-                _trail.emitting = false;
-                SetBladeVisible(false);
+                ApplyLook(1f, fade);
+                return;
             }
 
-            if (_swingTime >= SwingDuration + TrailFadeTime)
-            {
-                _swingTime = -1f;
-                _blade.SetActive(false);
-            }
+            _swingTime = -1f;
+            _arc.SetActive(false);
         }
 
-        private void PlaceBlade(float t)
+        private void ApplyLook(float progress, float fade)
         {
-            var yaw = _swingYaw + Mathf.Lerp(-SwingArcDegrees * 0.5f, SwingArcDegrees * 0.5f, t);
-            _bladeTransform.SetPositionAndRotation(_player.Position, Quaternion.Euler(0f, yaw, 0f));
-        }
-
-        private void SetBladeVisible(bool visible)
-        {
-            for (var i = 0; i < _bladeRenderers.Length; i++)
-                _bladeRenderers[i].enabled = visible;
+            _block.SetFloat(ProgressId, progress);
+            _block.SetFloat(FadeId, fade);
+            for (var i = 0; i < _arcRenderers.Length; i++)
+                _arcRenderers[i].SetPropertyBlock(_block);
         }
     }
 }

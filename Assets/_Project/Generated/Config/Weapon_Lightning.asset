@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.WeaponConfig
   kind: 3
   displayName: Rayo
-  description: Rayos sobre enemigos cercanos.
+  description: Lanzas de luz sobre los enemigos cercanos.
   projectilePrefab: {fileID: 0}
   damage: 20
   cooldown: 3

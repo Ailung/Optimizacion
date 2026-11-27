@@ -22,7 +22,8 @@ namespace Opti.Game.Enemies
     public sealed class EnemySystem : IUpdatable, IEnemySpawner, IEnemyRegistry, IEnemyActions
     {
         private const float SeparationRadius = 1.1f;
-        private const float SeparationStrength = 4f;
+        // Con los radios ajustados a los modelos (más chicos que antes), 4 dejaba a la horda apiñada atravesándose.
+        private const float SeparationStrength = 7f;
         private const int GroundUpdateStride = 4;
         private const float GroundProbeHeight = 6f;
         /// <summary>Cada cuántos frames revisa cada enemigo si tiene camino recto al jugador (se reparte entre frames).</summary>
@@ -195,7 +196,7 @@ namespace Opti.Game.Enemies
 
                 velocity += Separation(enemy) * SeparationStrength;
 
-                var position = enemy.Position + velocity * deltaTime;
+                var position = KeepOutOfPlayer(enemy.Position + velocity * deltaTime, playerPosition, enemy.Radius);
                 position.x = Mathf.Clamp(position.x, -halfExtents.x, halfExtents.x);
                 position.z = Mathf.Clamp(position.z, -halfExtents.y, halfExtents.y);
 
@@ -492,6 +493,26 @@ namespace Opti.Game.Enemies
         {
             if (enemy.Animator != null)
                 enemy.Animator.Play(CharacterAnimation.Atacar, 0, 0f);
+        }
+
+        /// <summary>
+        /// El jugador es un cuerpo sólido para los enemigos: si el paso los deja más cerca que la suma de los radios
+        /// (en el plano), se los saca hasta el borde. Sin esto la separación entre enemigos empujaba a los de la
+        /// primera fila dentro del modelo del jugador.
+        /// </summary>
+        private Vector3 KeepOutOfPlayer(Vector3 position, Vector3 playerPosition, float radius)
+        {
+            var away = position - playerPosition;
+            away.y = 0f;
+            var minDistance = _player.Radius + radius;
+            var distanceSqr = away.sqrMagnitude;
+            if (distanceSqr >= minDistance * minDistance || distanceSqr < 0.0001f)
+                return position;
+
+            var push = away * (minDistance / Mathf.Sqrt(distanceSqr));
+            position.x = playerPosition.x + push.x;
+            position.z = playerPosition.z + push.z;
+            return position;
         }
 
         private Vector3 Separation(EnemyEntity enemy)
