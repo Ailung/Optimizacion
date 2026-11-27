@@ -158,7 +158,7 @@ Igual que con el arte, para cambiar un sonido no se toca código: se cambia el a
 | Los sonidos del juego (`Sfx_...`) y el `AudioConfig` | `Assets/_Project/Audio/Placeholder/Config/` |
 | Los audios de prueba sintetizados | `Assets/_Project/Audio/Placeholder/Clips/` |
 
-Si esa carpeta no existe, se crea con el menú **Opti > Audio > Agregar sonidos de prueba** (no toca la escena). La carpeta está fuera de `Generated/`, así que el menú *Crear escena de prueba* no la borra.
+Si esa carpeta no existe, se crea con el menú **Opti > Audio > Agregar sonidos de prueba** (no toca la escena). La carpeta está fuera de `Generated/`, así que el menú *Crear escena de prueba* no la borra. Además, si `Audio/Placeholder/Config/AudioConfig` existe, *Crear escena de prueba* lo asigna al `GameConfig` generado en lugar de crear los sonidos sintetizados, así que regenerar la escena no pisa los sonidos elegidos.
 
 > Si en el [Paso 2](#paso-2-copiar-las-configs-a-una-carpeta-propia) hiciste tu copia de `GameConfig`, revisá que su campo **Audio** apunte a `Audio/Placeholder/Config/AudioConfig`. Si está vacío, el juego corre en silencio.
 
