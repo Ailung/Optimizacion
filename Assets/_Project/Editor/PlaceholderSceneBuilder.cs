@@ -20,6 +20,8 @@ namespace Opti.Editor
         private const string PrefabsPath = Root + "/Prefabs";
         private const string ConfigPath = Root + "/Config";
         private const string AudioPath = Root + "/Audio";
+        /// <summary>AudioConfig con los sonidos elegidos por el equipo (fuera de Generated, no se borra al regenerar).</summary>
+        private const string CustomAudioConfigPath = "Assets/_Project/Audio/Placeholder/Config/AudioConfig.asset";
         private const string MeshesPath = Root + "/Meshes";
         private const string ScenePath = "Assets/_Project/Scenes/Game.unity";
         private const int IgnoreRaycastLayer = 2;
@@ -64,7 +66,13 @@ namespace Opti.Editor
         {
             // El audio va primero: importa decenas de WAV y cada import refresca el AssetDatabase. Si eso pasa
             // con configs ya creados, Unity puede recargarlos desde disco y perder lo asignado en memoria.
-            var audio = PlaceholderAudioBuilder.Create(AudioPath, ConfigPath);
+            // Si ya existe el AudioConfig propio (Audio/Placeholder), se usa ese: así regenerar la escena no pisa
+            // los sonidos que se cambiaron a mano. Los placeholder sintetizados solo se crean si no hay uno.
+            var audio = AssetDatabase.LoadAssetAtPath<AudioConfig>(CustomAudioConfigPath);
+            if (audio != null)
+                Debug.Log($"[Opti] Se usa el audio propio de {CustomAudioConfigPath}.");
+            else
+                audio = PlaceholderAudioBuilder.Create(AudioPath, ConfigPath);
 
             // Con los modelos de Content/Models/Personajes importados se usan sus prefabs animados; si no, primitivas.
             var models = CharacterModelsSetup.IsAvailable;
