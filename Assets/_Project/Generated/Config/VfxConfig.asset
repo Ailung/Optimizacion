@@ -14,34 +14,34 @@ MonoBehaviour:
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.VfxConfig
   entries:
   - kind: 0
-    prefab: {fileID: 7764350064242968660, guid: 444b3bec6250f0847a3412c13cfbe633, type: 3}
+    prefab: {fileID: 561996904884446021, guid: 444b3bec6250f0847a3412c13cfbe633, type: 3}
     lifetime: 0.4
     poolSize: 96
   - kind: 1
-    prefab: {fileID: 7443840625050178740, guid: e195bbe531d63404aa8023d59c8b5fd9, type: 3}
+    prefab: {fileID: 5512539678658320515, guid: e195bbe531d63404aa8023d59c8b5fd9, type: 3}
     lifetime: 0.7
     poolSize: 64
   - kind: 2
-    prefab: {fileID: 837517624272967008, guid: 11bef9d8b3f92ba41a6d975b933faa49, type: 3}
+    prefab: {fileID: 6695654958474458769, guid: 11bef9d8b3f92ba41a6d975b933faa49, type: 3}
     lifetime: 0.8
     poolSize: 16
   - kind: 3
-    prefab: {fileID: 265905246872520144, guid: 44340bfc6373f6b47a8aab198c930aae, type: 3}
+    prefab: {fileID: 973107239429970717, guid: 44340bfc6373f6b47a8aab198c930aae, type: 3}
     lifetime: 0.4
     poolSize: 8
   - kind: 4
-    prefab: {fileID: 5980260291147034876, guid: 389e78ec863566b46b0b8985859683ea, type: 3}
-    lifetime: 0.5
+    prefab: {fileID: 8769760428737132179, guid: 389e78ec863566b46b0b8985859683ea, type: 3}
+    lifetime: 0.7
     poolSize: 16
   - kind: 5
-    prefab: {fileID: 5880840848937117519, guid: 728f0f5fea44cd742a44c50e1abf0076, type: 3}
+    prefab: {fileID: 1536890374966938169, guid: 728f0f5fea44cd742a44c50e1abf0076, type: 3}
     lifetime: 1.2
     poolSize: 2
   - kind: 6
-    prefab: {fileID: 2620459348761808640, guid: 00461d91eee8b334c96128badcdf71f2, type: 3}
+    prefab: {fileID: 6044135418658906153, guid: 00461d91eee8b334c96128badcdf71f2, type: 3}
     lifetime: 0.5
     poolSize: 24
   - kind: 7
-    prefab: {fileID: 3316091252982542102, guid: 4fabab0236570d8428eee97a149442dc, type: 3}
+    prefab: {fileID: 1665395815721291025, guid: 4fabab0236570d8428eee97a149442dc, type: 3}
     lifetime: 0.8
     poolSize: 2

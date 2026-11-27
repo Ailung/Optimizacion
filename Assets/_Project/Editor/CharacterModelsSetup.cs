@@ -102,6 +102,17 @@ namespace Opti.Editor
             AssetDatabase.SaveAssets();
         }
 
+        /// <summary>
+        /// Material de paleta compartido por personajes y armas (Lit con T_PaletaPersonajes, con instancing).
+        /// Lo crea si todavía no existe.
+        /// </summary>
+        public static Material PaletteMaterial()
+        {
+            EditorFolders.Ensure(Root);
+            ConfigurePalette();
+            return CreateMaterial();
+        }
+
         /// <summary>Prefab de vista para ese tipo de enemigo, o null si todavía no se generó.</summary>
         public static GameObject EnemyPrefab(EnemyKind kind) =>
             EnemyModels.TryGetValue(kind, out var model)

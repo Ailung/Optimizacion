@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8387daeddba74f0ebb9c8765d6bba2e0, type: 3}
   m_Name: LootConfig
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.LootConfig
-  barrelPrefab: {fileID: 8212195322789697025, guid: f2c1a600e035adf41bdfdc2f9696d5bb, type: 3}
-  magnetPickupPrefab: {fileID: 3697514577423939407, guid: 9d2a29da0f99f3b48a41c9c5e91601a5, type: 3}
-  shieldPickupPrefab: {fileID: 2957232560475564078, guid: 249f9659e9b1ca74dbbbb22b14374a76, type: 3}
-  shieldVisualPrefab: {fileID: 3806087116335975328, guid: da287ad55c3071549867a8b8a5866b56, type: 3}
+  barrelPrefab: {fileID: 6416997144217033366, guid: f2c1a600e035adf41bdfdc2f9696d5bb, type: 3}
+  magnetPickupPrefab: {fileID: 7347257188531425995, guid: 9d2a29da0f99f3b48a41c9c5e91601a5, type: 3}
+  shieldPickupPrefab: {fileID: 7049305269987583556, guid: 249f9659e9b1ca74dbbbb22b14374a76, type: 3}
+  shieldVisualPrefab: {fileID: 8350279886579384755, guid: da287ad55c3071549867a8b8a5866b56, type: 3}
   barrels:
     spawnInterval: 10
     maxAlive: 6
@@ -37,8 +37,8 @@ MonoBehaviour:
     nothing: 0
   shieldDuration: 6
   powerUps:
-    holyWaterPrefab: {fileID: 3835513168414868568, guid: 77111cf6bfdfea84dae24c77ead06e69, type: 3}
-    hourglassPrefab: {fileID: 6383860797904951744, guid: b39ae409233a1054e976fee337b90583, type: 3}
+    holyWaterPrefab: {fileID: 6412987857075220515, guid: 77111cf6bfdfea84dae24c77ead06e69, type: 3}
+    hourglassPrefab: {fileID: 8789801004234090293, guid: b39ae409233a1054e976fee337b90583, type: 3}
     floorLifetime: 30
     holyWaterRadius: 8
     holyWaterDamage: 60
