@@ -52,6 +52,7 @@ MonoBehaviour:
     levelUp: {fileID: 11400000, guid: 3c15e27ec0ace6b4e99f13fd2d5ef03a, type: 2}
     pickupExperience: {fileID: 11400000, guid: 1cf7abeb382f072428bbcb5811bbfabe, type: 2}
     pickupHeal: {fileID: 11400000, guid: 87b9e1d6a8edb624bb0daf5ca01b76e4, type: 2}
+    powerUpUsed: {fileID: 11400000, guid: c181dbf3c9514ff99a70f5225dc78e76, type: 2}
     weapons:
     - weapon: 0
       cue: {fileID: 11400000, guid: 17f66739e7c034849afd6be45a1091df, type: 2}
