@@ -13,3 +13,4 @@ Juego tipo *Vampire Survivors* en 3D (Unity 6, URP) para el Trabajo Final de Opt
 - [Guía del código](Docs/GuiaDelCodigo.md): cómo está armado el proyecto, a grandes rasgos.
 - [Arquitectura](Docs/Arquitectura.md): estructura de carpetas, Game Loop y restricciones de la consigna.
 - [Técnicas de optimización](Docs/TecnicasDeOptimizacion.md): qué está aplicado, qué falta, reglas para el equipo y cómo medir.
+- [Subir assets](Docs/SubirAssets.md): paso a paso para reemplazar modelos, efectos, sonidos y música.

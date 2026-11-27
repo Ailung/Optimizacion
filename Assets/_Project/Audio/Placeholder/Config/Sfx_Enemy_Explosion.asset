@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Sfx_Enemy_Explosion
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.SoundCue
   clips:
-  - {fileID: 8300000, guid: d87946f1173c4974881534a6ff8aa49c, type: 3}
+  - {fileID: 8300000, guid: 47af2b6cdd92a524a8c7ed0604a6140f, type: 3}
   channel: 1
   volume: 1
   pitchRange: {x: 0.95, y: 1.05}

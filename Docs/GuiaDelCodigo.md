@@ -160,7 +160,7 @@ El audio funciona igual que el resto: **los sistemas de gameplay no saben que ex
 
 Para agregar **solo el audio** a la escena que ya tenés, sin regenerar nada, está el menú **Opti > Audio > Agregar sonidos de prueba**. Crea los mismos sonidos en `Assets/_Project/Audio/Placeholder` y los conecta a tu `GameConfig`.
 
-Cuando tengas el asset de la Asset Store, solo reemplazás los prefabs en las configs. Con los sonidos pasa lo mismo: cambiás los clips de los `SoundCue` y de la música.
+Cuando tengas el asset de la Asset Store, solo reemplazás los prefabs en las configs. Con los sonidos pasa lo mismo: cambiás los clips de los `SoundCue` y de la música. El paso a paso de ambos está en [SubirAssets.md](SubirAssets.md).
 
 ## 14. Cómo agregar algo nuevo (arquitectura escalable)
 

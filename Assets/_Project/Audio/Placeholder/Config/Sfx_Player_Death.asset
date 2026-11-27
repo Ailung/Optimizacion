@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Sfx_Player_Death
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.SoundCue
   clips:
-  - {fileID: 8300000, guid: e1cdd9a89fee42342854af6bd18df337, type: 3}
+  - {fileID: 8300000, guid: 493c02cc52a838e4293a8369e49169de, type: 3}
   channel: 0
   volume: 1
   pitchRange: {x: 0.95, y: 1.05}
