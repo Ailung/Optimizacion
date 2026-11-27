@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Sfx_Player_Hurt
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.SoundCue
   clips:
-  - {fileID: 8300000, guid: e7d10f479396c7d48befae2bcf782896, type: 3}
-  - {fileID: 8300000, guid: 872f2c248fc967f4387274d931678f24, type: 3}
+  - {fileID: 8300000, guid: e592338197cd5df4da208459493ca3a4, type: 3}
+  - {fileID: 8300000, guid: 8288a87b4f8fcfb4f94d5a18e8d60206, type: 3}
   channel: 0
   volume: 1
   pitchRange: {x: 0.95, y: 1.05}

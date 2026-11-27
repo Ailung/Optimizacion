@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Sfx_Player_LevelUp
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.SoundCue
   clips:
-  - {fileID: 8300000, guid: aa9e497c4ec37f34a9710d58c86b35df, type: 3}
+  - {fileID: 8300000, guid: 97d08ddcd6eb1594586fb049ee3eca4c, type: 3}
   channel: 0
   volume: 1
   pitchRange: {x: 0.95, y: 1.05}

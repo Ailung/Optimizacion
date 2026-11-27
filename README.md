@@ -14,3 +14,4 @@ Juego tipo *Vampire Survivors* en 3D (Unity 6, URP) para el Trabajo Final de Opt
 - [Arquitectura](Docs/Arquitectura.md): estructura de carpetas, Game Loop y restricciones de la consigna.
 - [CLAUDE.md](CLAUDE.md): reglas y contexto para agentes (Claude) que trabajen en el repo.
 - [Técnicas de optimización](Docs/TecnicasDeOptimizacion.md): qué está aplicado, qué falta, reglas para el equipo y cómo medir.
+- [Subir assets](Docs/SubirAssets.md): paso a paso para reemplazar modelos, efectos, sonidos y música.

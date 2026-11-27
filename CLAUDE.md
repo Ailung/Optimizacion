@@ -134,4 +134,4 @@ Docs/                     GuiaDelCodigo.md, Arquitectura.md, TecnicasDeOptimizac
 
 - Ramas `claude/...` y PR a `main`; Alan revisa y mergea.
 - Commits y PR en estilo descriptivo; el PR explica antes/después, cómo, y qué se validó.
-- Cuando llegue el asset de la Asset Store, se reemplazan los prefabs en las configs; el resto del código no debería cambiar. Paso a paso en `Docs/SubirAssets.md`.
+- Cuando llegue el asset de la Asset Store, se reemplazan los prefabs en las configs; el resto del código no debería cambiar. Paso a paso en `Docs/SubirAssets.md` (incluye la sección *Sonidos y música* para reemplazar clips).

@@ -41,8 +41,8 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 073320a0b4bc91a4d8912c3f717be7eb, type: 3}
     - {fileID: 8300000, guid: a09343bf0c595a44c941751834dc9349, type: 3}
     - {fileID: 8300000, guid: 4d885a87a8432aa41a58f21d210fe413, type: 3}
-    victory: {fileID: 8300000, guid: 72497cf1a673dfc40a03aa372fc0978d, type: 3}
-    defeat: {fileID: 8300000, guid: 34173c023f010f444a18a73486ea91d1, type: 3}
+    victory: {fileID: 8300000, guid: 505c6d860784d6d4eab8f235b68fc787, type: 3}
+    defeat: {fileID: 8300000, guid: 6229bf1a9de8f3f4ea9e636e1c835838, type: 3}
     crossfadeSeconds: 1.5
     pauseVolume: 0.35
   player:
