@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Sfx_Weapon_Knife
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.SoundCue
   clips:
-  - {fileID: 8300000, guid: 719a19f6d2e4e81409366e8b2eb200ce, type: 3}
+  - {fileID: 8300000, guid: 3e00f3bc9d66f7542a35a55ec0379d6e, type: 3}
   channel: 0
   volume: 1
   pitchRange: {x: 0.95, y: 1.05}

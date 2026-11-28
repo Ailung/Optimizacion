@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Sfx_Weapon_Lightning
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.SoundCue
   clips:
-  - {fileID: 8300000, guid: 5d0708e3de7cece4cbf3d93131c7e54a, type: 3}
+  - {fileID: 8300000, guid: 2ee8b9fde3f43c14baf0705c2fd384b0, type: 3}
   channel: 0
   volume: 1
   pitchRange: {x: 0.95, y: 1.05}
