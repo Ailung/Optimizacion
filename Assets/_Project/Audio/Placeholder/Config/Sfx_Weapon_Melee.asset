@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Sfx_Weapon_Melee
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.SoundCue
   clips:
-  - {fileID: 8300000, guid: 10360030105e0014090052cc5421d569, type: 3}
+  - {fileID: 8300000, guid: aa86bfc54490b284791d0b8fd15b1ade, type: 3}
   channel: 0
   volume: 1
   pitchRange: {x: 0.95, y: 1.05}
