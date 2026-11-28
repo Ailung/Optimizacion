@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Sfx_Player_Jump
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.SoundCue
   clips:
-  - {fileID: 8300000, guid: f4fe9a3fd5f708242a9b8b025db5ad60, type: 3}
+  - {fileID: 8300000, guid: 460d0b6cb18d50345bc2b09ca734e3e1, type: 3}
   channel: 0
   volume: 1
   pitchRange: {x: 0.95, y: 1.05}
