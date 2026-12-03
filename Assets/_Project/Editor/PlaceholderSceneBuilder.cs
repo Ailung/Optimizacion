@@ -491,7 +491,8 @@ namespace Opti.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            // Game.unity va primera; se conservan las otras escenas (por ejemplo los niveles hechos a mano).
+            LevelGameplaySetup.AddToBuildSettings(ScenePath, true);
         }
 
         /// <summary>Arma el mapa y devuelve las luces que parpadean (vacío en el mapa de primitivas).</summary>
@@ -536,7 +537,8 @@ namespace Opti.Editor
             return new Light[0];
         }
 
-        private static CharacterController BuildPlayer(Vector3 spawn)
+        /// <summary>Crea el jugador en la escena activa. También lo usa <see cref="LevelGameplaySetup"/> para los niveles hechos a mano.</summary>
+        internal static CharacterController BuildPlayer(Vector3 spawn)
         {
             var player = new GameObject("Player") { layer = IgnoreRaycastLayer };
             player.transform.position = spawn;
