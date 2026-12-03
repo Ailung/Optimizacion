@@ -417,8 +417,8 @@ namespace Opti.Editor
             light.lightmapBakeType = LightmapBakeType.Realtime;
             light.shadows = LightShadows.None;
             light.color = new Color(1f, 0.6f, 0.25f);
-            light.intensity = 3f;
-            light.range = 9f;
+            light.intensity = 4f;
+            light.range = 12f;
         }
 
         /// <summary>
@@ -529,7 +529,7 @@ namespace Opti.Editor
         }
 
         /// <summary>
-        /// Ocho antorchas de pie contra las paredes (dos por lado). Su luz pasa a Baked: ilumina el lightmap y las
+        /// Dieciséis antorchas de pie contra las paredes (cuatro por lado, a ±12 y ±28 m, entre columnas y lejos de los estandartes). Su luz pasa a Baked: ilumina el lightmap y las
         /// light probes y en runtime no cuesta nada. Se quita el Animator que anima la intensidad (en una luz baked no
         /// hace nada y sería un componente más por frame); el fuego de partículas queda.
         /// </summary>
@@ -541,7 +541,7 @@ namespace Opti.Editor
                 var alongX = side < 2;
                 var sign = side % 2 == 0 ? 1f : -1f;
                 var across = sign * ((alongX ? half.y : half.x) - fromWall);
-                foreach (var along in new[] { -Tile * 3f, Tile * 3f })
+                foreach (var along in new[] { -Tile * 7f, -Tile * 3f, Tile * 3f, Tile * 7f })
                 {
                     // Entre dos columnas (van cada 8 m), para no chocar con ellas.
                     var position = alongX ? new Vector3(along, 0f, across) : new Vector3(across, 0f, along);
@@ -555,8 +555,8 @@ namespace Opti.Editor
                     {
                         light.lightmapBakeType = LightmapBakeType.Baked;
                         light.shadows = LightShadows.Soft; // Las sombras baked son gratis en runtime.
-                        light.intensity = 2.5f;
-                        light.range = 8f;
+                        light.intensity = 3f;
+                        light.range = 11f;
                     }
                 }
             }
