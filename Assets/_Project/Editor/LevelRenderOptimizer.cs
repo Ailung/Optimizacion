@@ -20,7 +20,8 @@ namespace Opti.Editor
     /// Las mallas combinadas se guardan en Content/Levels/&lt;escena&gt;/ y los renderers originales se apagan
     /// (los GameObjects y sus colliders quedan como estaban).</item>
     /// </list>
-    /// Lo que tiene lightmap no se combina: perdería su lugar en el atlas de lightmaps y habría que volver a bakear.
+    /// Lo que tiene (o va a tener en el bake, por ContributeGI) lightmap no se combina: perdería su lugar en el atlas
+    /// de lightmaps y su luz baked. Conviene correrlo después de bakear.
     /// </summary>
     internal static class LevelRenderOptimizer
     {
@@ -249,7 +250,8 @@ namespace Opti.Editor
             var count = 0;
             foreach (var renderer in SceneMeshRenderers(scene))
             {
-                if (renderer.enabled || !IsCombinable(renderer))
+                // Sin mirar la GI: así también vuelven las piezas que una versión anterior combinaba de más.
+                if (renderer.enabled || !IsCombinableShape(renderer))
                     continue;
                 Undo.RecordObject(renderer, UndoName);
                 renderer.enabled = true;
@@ -261,10 +263,26 @@ namespace Opti.Editor
             return count;
         }
 
-        /// <summary>Estático, sin lightmap, con una sola malla y un solo material, y fuera de los objetos de gameplay.</summary>
+        /// <summary>
+        /// Combinable: además de la forma, no usa lightmap. Se mira el flag ContributeGI con ReceiveGI = Lightmaps
+        /// (lo que va a tener lightmap en el próximo bake) y no solo el lightmap actual: si la escena todavía no se
+        /// bakeó, o perdió su LightingData, ninguna pieza tiene lightmap y se combinaría el mapa entero.
+        /// </summary>
         private static bool IsCombinable(MeshRenderer renderer)
         {
-            if (!renderer.gameObject.activeInHierarchy || !IsBatchingStatic(renderer) || IsLightmapped(renderer))
+            if (IsLightmapped(renderer) || UsesLightmapInBake(renderer))
+                return false;
+            return IsCombinableShape(renderer);
+        }
+
+        private static bool UsesLightmapInBake(MeshRenderer renderer) =>
+            (GameObjectUtility.GetStaticEditorFlags(renderer.gameObject) & StaticEditorFlags.ContributeGI) != 0 &&
+            renderer.receiveGI == ReceiveGI.Lightmaps;
+
+        /// <summary>Estático, con una sola malla y un solo material, y fuera de los objetos de gameplay.</summary>
+        private static bool IsCombinableShape(MeshRenderer renderer)
+        {
+            if (!renderer.gameObject.activeInHierarchy || !IsBatchingStatic(renderer))
                 return false;
             if (renderer.sharedMaterials.Length != 1 || renderer.sharedMaterial == null)
                 return false;
