@@ -290,6 +290,8 @@ namespace Opti.Editor
             // CameraFollowSystem toma como offset la distancia inicial entre la cámara y el jugador.
             Undo.RecordObject(camera.transform, UndoName);
             camera.transform.SetPositionAndRotation(playerPosition + CameraOffset, CameraRotation);
+            Undo.RecordObject(camera, UndoName);
+            camera.farClipPlane = LevelRenderOptimizer.CameraFarClip;
             if (camera.GetComponent<AudioListener>() == null)
                 Undo.AddComponent<AudioListener>(camera.gameObject);
             return camera;
