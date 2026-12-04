@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Sfx_World_RoundStart
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.SoundCue
   clips:
-  - {fileID: 8300000, guid: c95274a549c84c8458468ce24a3201bb, type: 3}
+  - {fileID: 8300000, guid: db591a92ed99f754080f8b25fbcca985, type: 3}
   channel: 2
   volume: 1
   pitchRange: {x: 0.95, y: 1.05}

@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Sfx_Enemy_EliteSpawn
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.SoundCue
   clips:
-  - {fileID: 8300000, guid: aa57d2cdfdeb88c45b597603faf72228, type: 3}
+  - {fileID: 8300000, guid: f07d8bc45903eba479fec3dcf5ce2978, type: 3}
   channel: 1
   volume: 1
   pitchRange: {x: 0.95, y: 1.05}

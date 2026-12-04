@@ -13,8 +13,7 @@ MonoBehaviour:
   m_Name: Sfx_Enemy_Death
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.SoundCue
   clips:
-  - {fileID: 8300000, guid: 6297737fd67d90f44b096135aea89881, type: 3}
-  - {fileID: 8300000, guid: b9439ffa594fdc145b22610b8126e5f1, type: 3}
+  - {fileID: 8300000, guid: c8cf33a1abdccb242912b0a2780066ee, type: 3}
   channel: 1
   volume: 1
   pitchRange: {x: 0.95, y: 1.05}
