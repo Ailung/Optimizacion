@@ -22,6 +22,8 @@ namespace Opti.Game.Flow
         void StartGame();
         void TogglePause();
         void Restart();
+        /// <summary>Carga otro mapa desde el menú principal. Si ya es la escena actual, no hace nada.</summary>
+        void LoadMap(string sceneName);
         void Quit();
     }
 
@@ -73,6 +75,13 @@ namespace Opti.Game.Flow
         }
 
         public void Restart() => SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+
+        public void LoadMap(string sceneName)
+        {
+            if (State != GameState.MainMenu || string.IsNullOrEmpty(sceneName) || sceneName == SceneManager.GetActiveScene().name)
+                return;
+            SceneManager.LoadScene(sceneName);
+        }
 
         public void Quit()
         {
