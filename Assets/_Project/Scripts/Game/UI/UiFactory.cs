@@ -98,6 +98,17 @@ namespace Opti.Game.UI
             return SetupImage(rect.gameObject.AddComponent<Image>(), sprite, color);
         }
 
+        /// <summary>Imagen con un sprite que no está en <see cref="UiSpriteId"/> (por ejemplo el plano de un mapa).</summary>
+        public Image Image(string name, Transform parent, Sprite sprite, Color color, Vector2 anchor, Vector2 position, Vector2 size)
+        {
+            var image = Rect(name, parent, anchor, position, size).gameObject.AddComponent<Image>();
+            image.sprite = sprite;
+            image.color = color;
+            image.raycastTarget = false;
+            image.preserveAspect = true;
+            return image;
+        }
+
         public Image StretchImage(string name, Transform parent, UiSpriteId sprite, Color color)
         {
             var rect = Stretch(name, parent);

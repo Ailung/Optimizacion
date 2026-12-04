@@ -57,3 +57,12 @@ MonoBehaviour:
   toastDuration: 2.4
   damageFlashDuration: 0.35
   eliteNoticeDuration: 4
+  maps:
+  - displayName: El Santuario
+    description: "Plataforma central con braseros y un anillo de barandas que frena a la horda."
+    sceneName: Game
+    preview: {fileID: 21300000, guid: db1801ae3c5445afa78acd6c3f20e14e, type: 3}
+  - displayName: Las Catacumbas
+    description: "Dos fosos con escaleras y candelabros: la horda llega por varios frentes."
+    sceneName: Game_2
+    preview: {fileID: 21300000, guid: 838dba9219904a1aba87899d802430bf, type: 3}
