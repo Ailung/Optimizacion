@@ -12,28 +12,25 @@ Requisitos: Unity **6000.3.13f1** (el proyecto usa **URP**), Git, y Git LFS si v
 
 ---
 
-## Paso 1: Generar la escena de prueba
+## Paso 1: Conocer las escenas y las configs
 
-La escena y las configs no están en el repo: se generan con un menú.
+Todo ya está en el repo:
 
-1. Abrí el proyecto con Unity 6000.3.13f1.
-2. Menú **Opti > Crear escena de prueba**.
-3. Se crean:
-   - `Assets/_Project/Scenes/Game.unity` (la escena, ya agregada al Build).
-   - `Assets/_Project/Generated/Config/` (todas las configs: `GameConfig`, `Enemy_Melee`, `Weapon_Knife`, `VfxConfig`, …).
-   - `Assets/_Project/Generated/Prefabs/` y `Generated/Materials/` (los placeholders hechos con primitivas).
-4. Dale Play para ver cómo se juega con los placeholders.
+- `Assets/_Project/Scenes/Game.unity` (**El Santuario**) y `Game_2.unity` (**Las Catacumbas**), las dos en el Build y con las luces bakeadas. Las dos usan las mismas configs.
+- `Assets/_Project/Generated/Config/` (todas las configs: `GameConfig`, `Enemy_Melee`, `Weapon_Knife`, `VfxConfig`, …), y `Generated/Prefabs/` y `Generated/Materials/`.
 
-> ⚠️ **Cada vez que se corre el menú, se borra y se regenera `Generated/` y `Game.unity`.** Nunca guardes nada tuyo ahí adentro: se pierde.
+Abrí el proyecto con Unity 6000.3.13f1, abrí `Game.unity` y dale Play. En el menú principal podés elegir el mapa.
+
+> ⚠️ **No corras Opti > Crear escena de prueba.** Borra y regenera `Generated/` y `Game.unity`: se pierden el bake de luces, la decoración combinada y cualquier ajuste a mano, y `Game_2` queda con referencias rotas hasta volver a correr *Opti > Mapa > Conectar gameplay a la escena abierta*. Nunca guardes nada tuyo dentro de `Generated/`.
 
 ## Paso 2: Copiar las configs a una carpeta propia
 
-Como `Generated/` se regenera, primero sacá una copia de las configs a una carpeta que sea del equipo:
+Como `Generated/` se puede regenerar, primero sacá una copia de las configs a una carpeta que sea del equipo:
 
 1. Creá `Assets/_Project/Content/` con estas subcarpetas: `Config/`, `Models/`, `Textures/`, `Materials/`, `Prefabs/`, `Vfx/`.
 2. Copiá todo el contenido de `Generated/Config/` a `Content/Config/` (seleccionar los assets + Ctrl+D, y arrastrar las copias), y lo mismo con los prefabs y materiales de `Generated/` que vayas a seguir usando (por ejemplo, los VFX que no reemplaces).
 3. **Revisá las referencias**: abrí la copia de `GameConfig` y verificá que `player`, `enemies`, `waves`, `upgrades`, `progression` y `vfx` apunten a las copias de `Content/Config/` y no a `Generated/`. Hacé lo mismo dentro de `UpgradeCatalog` (armas y pasivas) y `VfxConfig`. Si algo apunta a `Generated/`, arrastrá la copia correcta al campo.
-4. En `Game.unity`, seleccioná el objeto **Bootstrap** y en `References > Config` poné tu copia de `GameConfig`.
+4. En `Game.unity` **y en `Game_2.unity`**, seleccioná el objeto **Bootstrap** y en `References > Config` poné tu copia de `GameConfig`. Las dos escenas tienen que usar la misma, si no cada mapa juega distinto.
 
 Desde acá, todos los cambios de arte se hacen sobre `Content/`. Pónganse de acuerdo en el equipo para no volver a correr el menú sin avisar, porque pisa `Game.unity` y la referencia del Bootstrap vuelve a `Generated/`.
 
@@ -90,9 +87,9 @@ Creá el prefab en `Content/Prefabs/` y cumplí esto según el tipo:
 - El `lifetime` de la entrada en `VfxConfig` tiene que cubrir la duración del efecto, porque cuando se cumple se corta.
 - Cantidad de partículas moderada: algunos efectos (golpe, muerte) aparecen decenas de veces por segundo.
 
-**Jugador** (está en la escena, no en un prefab)
+**Jugador** (está en cada escena, no en un prefab)
 
-- *Jugador*: en `Game.unity`, dentro del objeto `Player` (el que tiene el `CharacterController`), reemplazá el hijo `Body` por tu modelo. Dejá el modelo en la capa **Ignore Raycast**, como el resto del jugador, y borrale el collider.
+- *Jugador*: en `Game.unity` y en `Game_2.unity`, dentro del objeto `Player` (el que tiene el `CharacterController`), reemplazá el hijo `Body` por tu modelo. Dejá el modelo en la capa **Ignore Raycast**, como el resto del jugador, y borrale el collider.
 
 ## Paso 6: Conectar el prefab a la config
 
@@ -114,14 +111,14 @@ No hace falta tocar código: los pools leen el prefab de la config al iniciar la
 
 ## Paso 7: Probar y medir
 
-1. Play en `Game.unity`. Revisá la consola: tiene que estar **sin errores ni warnings nuevos**.
+1. Play en `Game.unity` y en `Game_2.unity` (Las Catacumbas tiene más geometría y suele dar más draw calls). Revisá la consola: tiene que estar **sin errores ni warnings nuevos**.
 2. Para llegar rápido a oleadas pesadas, bajá `WaveConfig.roundDuration` (en tu copia).
 3. Abrí **Window > Analysis > Profiler** y mirá:
    - *Rendering*: los **draw calls / batches** tienen que quedar **por debajo de 500** con muchas oleadas.
    - *CPU*: que no aparezcan picos ni `GC Alloc` nuevos durante el juego.
 4. El Editor infla los números: para medir en serio, armá un build *Development* con *Autoconnect Profiler*.
 
-Si se pasa de 500 draw calls, lo primero a revisar: materiales que no se comparten, GPU Instancing desactivado, sombras en objetos chicos, o modelos con varios submeshes/materiales.
+Si se pasa de 500 draw calls, lo primero a revisar: materiales que no se comparten, GPU Instancing desactivado, sombras en objetos chicos, o modelos con varios submeshes/materiales. Si agregaste decoración al mapa, volvé a correr **Opti > Mapa > Optimizar render del nivel** en esa escena (después del bake, si rebakeaste).
 
 ## Paso 8: Subirlo a Git
 
@@ -141,8 +138,9 @@ Si se pasa de 500 draw calls, lo primero a revisar: materiales que no se compart
    git commit -m "Agregar modelos de enemigos y configs propias"
    git push -u origin assets/enemigos-nuevos
    ```
-5. Si cambiaste `Game.unity` (por ejemplo, la referencia del Bootstrap o el modelo del jugador), avisá en el PR: las escenas son difíciles de mergear si dos personas las tocan a la vez.
-6. Los packs de la Asset Store tienen licencia: el repo tiene que seguir siendo **privado**.
+5. Si cambiaste `Game.unity` o `Game_2.unity` (por ejemplo, la referencia del Bootstrap o el modelo del jugador), avisá en el PR: las escenas son difíciles de mergear si dos personas las tocan a la vez.
+6. Los lightmaps son EXR grandes: con el máximo de 2048 px el más grande de `Game_2` pesa ~40 MB. No subas el tamaño máximo de lightmap sin Git LFS, porque con 4096 hay archivos de más de 100 MB que GitHub rechaza.
+7. Los packs de la Asset Store tienen licencia: el repo tiene que seguir siendo **privado**.
 
 ---
 
@@ -205,14 +203,14 @@ En `Audio/Placeholder/Config/`:
 
 | Campo | Qué es |
 |---|---|
-| **Music → Menu** | Música del menú inicial |
+| **Music → Menu** | Música del menú inicial. Sigue sonando sin cortarse al cambiar de mapa o reiniciar. |
 | **Music → Rounds** | Temas de las rondas, del más tranquilo al más intenso (se reparten entre las 20 rondas) |
 | **Music → Victory / Defeat** | Al ganar / al perder (suenan una vez) |
 | **World → Ambience** | Sonido de fondo en loop durante la partida |
 
 ### 5. Probar y ajustar
 
-1. Play en `Game.unity` y provocá el evento (por ejemplo, pegale a un enemigo).
+1. Play en `Game.unity` (o `Game_2.unity`) y provocá el evento (por ejemplo, pegale a un enemigo).
 2. Si suena muy fuerte o muy bajo, cambiá **Volume** en el `Sfx_`. Se puede hacer con el juego corriendo y se escucha al instante.
 3. Para subir o bajar un grupo entero (todos los enemigos, toda la música), usá el volumen del canal en `AudioConfig → Channels`.
 
@@ -241,7 +239,7 @@ Otros campos útiles del `Sfx_`:
 ## Checklist rápido
 
 - [ ] El asset está en `Assets/_Project/Content/`, no en `Generated/`.
-- [ ] Las configs que uso son las copias de `Content/Config/` y el Bootstrap apunta a mi `GameConfig`.
+- [ ] Las configs que uso son las copias de `Content/Config/` y el Bootstrap de `Game` y de `Game_2` apunta a mi `GameConfig`.
 - [ ] Texturas con `Max Size` acotado y compresión; modelo con `Read/Write` apagado.
 - [ ] Materiales con shader URP (nada rosa) y GPU Instancing activado; 1 material por enemigo.
 - [ ] El prefab no tiene scripts, colliders, rigidbodies, luces ni cámaras.
@@ -249,5 +247,5 @@ Otros campos útiles del `Sfx_`:
 - [ ] VFX: `ParticleSystem` en la raíz, sin `Play On Awake` ni `Looping`.
 - [ ] `radius` de la config ajustado al tamaño nuevo.
 - [ ] Sonidos: efectos con `Decompress On Load` + `ADPCM`, música con `Streaming` + `Vorbis`; asignados en los `Sfx_` o en el `AudioConfig`, y el `GameConfig` con el campo **Audio** asignado.
-- [ ] Probado en Play: sin errores ni warnings, y menos de 500 draw calls con muchas oleadas.
+- [ ] Probado en Play en los dos mapas: sin errores ni warnings, y menos de 500 draw calls con muchas oleadas.
 - [ ] Commit con los `.meta`; archivos grandes por Git LFS; PR a `main`.
