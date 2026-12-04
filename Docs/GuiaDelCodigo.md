@@ -20,7 +20,9 @@ Bootstrap (MonoBehaviour)          → solo tiene Awake() y OnDestroy()
           └── engancha el Game Loop
 ```
 
-- `Bootstrap.cs` tiene **un solo campo** en el Inspector, `SceneReferences`, con las 4 cosas que la escena le tiene que dar: la config, el jugador, la cámara y la UI. Los barriles ya no están en la escena: salen de un pool.
+- `Bootstrap.cs` tiene **un solo campo** en el Inspector, `SceneReferences`, con lo que la escena le tiene que dar: la config, el jugador, la cámara, el skin de la UI y, opcionales, el `LevelConfig` del mapa y las luces de los braseros que parpadean. Los barriles no están en la escena: salen de un pool.
+- Cada mapa es **una escena con su propio Bootstrap**: `Game.unity` (El Santuario) y `Game_2.unity` (Las Catacumbas). Las dos usan el mismo `GameConfig` y el mismo `UiSkin`, así el balance es uno solo.
+- Lo único que pasa de una escena a otra es la **música**: el Bootstrap guarda en un campo `static` un `MusicHandoff` que le entrega a cada `GameContext` el mismo reproductor (ver [Audio](#12-audio)). Es estado del Bootstrap, que es el único Singleton que permite la consigna, y nadie lo consulta desde afuera.
 - `GameContext.cs` es el único lugar donde se ve **cómo se conecta todo**. Si querés entender quién depende de quién, leé el método `InstallGame`: va en orden, creando jugador, VFX, enemigos, combate, proyectiles, armas, progresión, flujo, rondas, UI y audio (`InstallAudio`).
 - **Inyección de dependencias:** ningún sistema "busca" a otro. Por ejemplo, `RoundSystem` recibe un `IEnemySpawner` en el constructor y no sabe que detrás está `EnemySystem`. Por eso no hay Singletons ni `FindObjectOfType`.
 
@@ -50,6 +52,8 @@ Al cerrar la escena, `Dispose()` saca esas funciones del PlayerLoop. Si no lo hi
 ## 4. La pausa
 
 `PauseService` maneja la pausa **por motivos que se acumulan**: menú inicial, pausa (Esc), level-up y game over.
+
+Cada escena arranca en el **menú principal**, con el mapa de fondo y el juego pausado. Desde ahí `GameFlow.LoadMap` carga la escena del mapa elegido (solo desde el menú, y si no es la actual); `Restart` recarga la escena actual por su índice en Build Settings.
 
 - Si abrís la pausa durante la elección de upgrade y después la cerrás, el juego sigue pausado hasta que elijas el upgrade.
 - Al pausar pone `Time.timeScale = 0`, así que también se frenan la física y las partículas, no solo nuestra lógica.
@@ -120,10 +124,13 @@ Cada cuerpo es un círculo en el plano: `EnemyConfig.radius` y `PlayerConfig.rad
 
 Todos los números del juego están en assets de `Generated/Config`, no en el código: vida y velocidad de cada enemigo, curvas de dificultad, daño de las armas, XP por nivel, etc. Así cada script tiene 10 campos o menos, y se puede balancear el juego sin tocar código.
 
+Lo propio de cada mapa (grilla de navegación, parpadeo de luces y corte de decoración) va en un `LevelConfig` por escena, fuera de `Generated/`: el de Las Catacumbas es `Content/Levels/Game_2_LevelConfig`. La lista de mapas del menú está en el `UiSkin` (`maps`: nombre, descripción, escena y plano).
+
 ## 11. UI (Canvas uGUI, estilo "Pergamino de guerra")
 
 - La UI se arma **por código** al iniciar, a partir de un `UiSkin` (ScriptableObject con los sprites, las fuentes y los colores). La escena solo guarda la referencia al skin en el Bootstrap: no hay Canvas armados a mano ni referencias a cada botón.
 - `GameUiPresenter` (C# puro) crea las pantallas y muestra la que corresponde según `GameFlow`: `MainMenuScreen`, `HudScreen`, `LevelUpScreen`, `PauseScreen`, `ResultScreen` y `DamageFlashOverlay`.
+- **Menú principal con selector de mapa:** `MainMenuScreen` muestra una ficha por cada `MapEntry` del skin (nombre, descripción y plano). La del mapa actual va marcada con el marco azul; tocar otra llama a `GameFlow.LoadMap`, y la escena nueva abre el mismo menú con su ficha marcada. Con menos de dos mapas queda la carta chica sin fichas. Los planos son los sprites `Map_Game` y `Map_Game_2` de `UI/Sprites`, dentro del mismo atlas.
 - Cada pantalla hereda de `UiScreen` y tiene **su propio Canvas**. Ocultarla **apaga el componente Canvas** (y el GraphicRaycaster), nunca el GameObject, y **desregistra su lógica** del UpdateManager.
 - Cartas de mejora, sellos del arsenal y avisos flotantes son vistas en **pool** (`PooledUiView` + `ObjectPool<T>`).
 - Los sprites están en un único **SpriteAtlas** y se tiñen con `Image.color`: rojo lacre para armas, azul para pasivas y escudo.
@@ -153,10 +160,22 @@ El audio funciona igual que el resto: **los sistemas de gameplay no saben que ex
 - **Robo de voces por importancia:** si el canal está lleno, `VoiceAllocator` corta la voz menos importante en O(log n) usando un heap. Un sonido nuevo menos importante que todos los que suenan se descarta. Y como cada canal tiene sus propias voces, la horda nunca deja mudo al jugador.
 - **Sin recorrer todas las voces:** las que terminan se sacan de un heap ordenado por hora de fin, así que cada frame cuesta solo lo que terminó.
 - **Pausa:** `AudioListener.pause` congela todos los efectos de una vez. La música sigue, más baja, en el menú de pausa.
+- **Música persistente:** el reproductor de música (`PersistentMusic`) vive en un objeto `[Música]` con `DontDestroyOnLoad`. Al reiniciar o cambiar de mapa, `MusicHandoff.Acquire` lo reutiliza y lo vuelve a registrar en el UpdateManager de la escena nueva (`CrossfadeTrackPlayer.Attach`): si la escena pide el mismo tema no se corta, y si pide otro pasa con el fundido cruzado. Se destruye al cerrar la aplicación. El ambiente sí se crea por escena.
 
 ## 13. La herramienta de editor
 
+> ⚠️ `Game.unity` y `Game_2.unity` están en el repo con sus luces bakeadas y la decoración combinada. **No corras "Crear escena de prueba" sobre el proyecto actual**: regenera `Game.unity` y `Generated/` desde cero, y se pierden el bake y los ajustes a mano. Si hace falta, después hay que volver a correr "Bakear luces y oclusión", "Optimizar render del nivel" y "Conectar gameplay a la escena abierta" en `Game_2`.
+
 `Editor/PlaceholderSceneBuilder.cs` agrega el menú **Opti > Crear escena de prueba**, que genera todo lo necesario para jugar: mapa con plataformas y rampas, barriles, jugador, luces con sombras, prefabs de enemigos, proyectiles y partículas, todas las configs y la UI, y lo conecta al Bootstrap. `PlaceholderAudioBuilder` sintetiza sonidos y temas placeholder (WAV en `Generated/Audio`) y arma el `AudioConfig` con sus `SoundCue`. `DungeonArenaBuilder` arma el mapa **Santuario central** con los modelos del Fantastic Dungeon Pack cuando está importado: plataforma de 16 × 16 m a 2 m con cuatro escaleras y braseros, anillo de barandas a ±16 m con huecos frente a las escaleras, columnas en las esquinas, paredes, antorchas y decoración. También tiene el menú **Opti > Mapa > Reconstruir mapa dungeon** para cambiar solo el mapa de la escena abierta. `SanctuaryLighting` configura el bake (sol Mixed con Shadowmask, GI y AO baked, light probes y reflection probe) y agrega el menú **Opti > Mapa > Bakear luces y oclusión**.
+
+Los menús para los mapas hechos a mano y el render:
+
+| Menú | Qué hace |
+|---|---|
+| **Opti > Mapa > Conectar gameplay a la escena abierta** (`LevelGameplaySetup`) | Le agrega el juego completo (Bootstrap, jugador, cámara, UI y audio) a un nivel armado a mano, como `Game_2`, con los mismos configs que `Game`. Pone colliders en las paredes y barandas que vienen sueltas de un FBX, pasa los props a la capa *Decor*, crea el `LevelConfig` del nivel en `Content/Levels/` y agrega la escena a Build Settings. El jugador aparece en el objeto `PlayerSpawn` si existe. Se puede volver a correr: reconecta las referencias. |
+| **Opti > Mapa > Optimizar render del nivel** (`LevelRenderOptimizer`) | Baja los draw calls de la escena abierta sin cambiar el juego: far plane de la cámara a 80 m, sin sombras en estáticos chicos (< 2 m) y combina la decoración estática sin lightmap en una malla por material y celda de 16 m (en `Content/Levels/<escena>/`). No combina lo que tiene o va a tener lightmap. Se puede volver a correr; conviene después de bakear. |
+| **Opti > Mapa > Bakear luces y oclusión** (`SanctuaryLighting`) | Bake de luces, light probes, reflection probe y occlusion culling. |
+| **Opti > Personajes > Aplicar modelos a la escena** (`CharacterModelsSetup`) | Pone los modelos low-poly del caballero y los enemigos. |
 
 Para agregar **solo el audio** a la escena que ya tenés, sin regenerar nada, está el menú **Opti > Audio > Agregar sonidos de prueba**. Crea los mismos sonidos en `Assets/_Project/Audio/Placeholder` y los conecta a tu `GameConfig`.
 
@@ -178,7 +197,7 @@ En ninguno de estos casos hay que tocar el resto del código.
 | ≤ 3 MonoBehaviours | Hay uno solo: `Bootstrap.cs`. |
 | Custom Update Manager | `Core/Loop/UpdateManager.cs` y `PlayerLoopDriver.cs` |
 | Sin Update/FixedUpdate/LateUpdate | No existe ninguno. El PlayerLoop llama al UpdateManager. |
-| Un solo Singleton | Hay cero. Se usa inyección por constructor en `GameContext`. |
+| Un solo Singleton | El Bootstrap, que además guarda la música entre escenas (`MusicHandoff`, privado). El resto es inyección por constructor en `GameContext`. |
 | Sin referencias directas innecesarias | Interfaces (`IEnemyRegistry`, `IPlayerTarget`, etc.) y `EventBus` |
 | ≤ 10 campos expuestos | `Bootstrap` tiene 1 campo y las configs tienen 10 o menos. |
 | Object Pooling | `Core/Pooling/ObjectPool.cs`, usado por enemigos, proyectiles, pickups y VFX. El audio recicla un número fijo de voces por canal (`SfxService` + `VoiceAllocator`). |

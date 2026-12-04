@@ -5,8 +5,10 @@ Juego tipo *Vampire Survivors* en 3D (Unity 6, URP) para el Trabajo Final de Opt
 ## Cómo correrlo
 
 1. Abrir el proyecto con Unity `6000.3.13f1`.
-2. Menú **Opti > Crear escena de prueba**. Genera `Assets/_Project/Scenes/Game.unity` con placeholders.
-3. Darle Play a `Game.unity`. Se juega con WASD para moverse, espacio para saltar y Esc para pausar.
+2. Abrir `Assets/_Project/Scenes/Game.unity` y darle Play.
+3. En el menú principal se elige el mapa: **El Santuario** (`Game.unity`) o **Las Catacumbas** (`Game_2.unity`). Se juega con WASD para moverse, espacio para saltar y Esc para pausar.
+
+Las escenas ya están armadas y con las luces bakeadas. No hace falta correr **Opti > Crear escena de prueba**: regenera `Game.unity` y `Generated/` desde cero y se pierde el bake.
 
 ## Documentación
 
