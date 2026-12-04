@@ -26,6 +26,7 @@ namespace Opti.Game.Audio
         private float _duckTarget = 1f;
 
         /// <param name="ignoreListenerPause">true para la música (sigue sonando en el menú de pausa), false para el ambiente.</param>
+        /// <param name="scheduler">Null para registrarlo después con <see cref="Attach"/> (música persistente).</param>
         public CrossfadeTrackPlayer(AudioChannel channel, AudioConfig config, IAudioVolumes volumes, float fadeSeconds,
             bool ignoreListenerPause, Transform root, IUpdateScheduler scheduler)
         {
@@ -49,6 +50,16 @@ namespace Opti.Game.Audio
                 _sources[i] = source;
             }
 
+            if (scheduler != null)
+                Attach(scheduler);
+        }
+
+        /// <summary>
+        /// Registra el reproductor en un UpdateManager. La música persistente lo hace una vez por escena, porque el
+        /// UpdateManager de la escena anterior se vacía al destruirse.
+        /// </summary>
+        public void Attach(IUpdateScheduler scheduler)
+        {
             scheduler.Register(this, UpdateRegistration.EveryFrame(UpdateOrder.Audio, pausable: false));
         }
 
