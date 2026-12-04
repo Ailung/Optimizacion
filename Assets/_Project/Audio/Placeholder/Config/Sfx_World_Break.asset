@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: Sfx_World_Break
   m_EditorClassIdentifier: Opti.Runtime::Opti.Game.Config.SoundCue
   clips:
-  - {fileID: 8300000, guid: 0caf3bd9d02465146808651dbb623bc8, type: 3}
+  - {fileID: 8300000, guid: eafbef03e051cd04899fcde525c14f0f, type: 3}
   channel: 2
   volume: 1
   pitchRange: {x: 0.95, y: 1.05}

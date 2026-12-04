@@ -87,31 +87,39 @@ namespace Opti.Editor
 
         /// <summary>
         /// Proyectil del hechicero, "esquirla maldita": un cristal facetado rojo oscuro con el centro rojo-anaranjado,
-        /// que gira sobre su eje largo, con un halo aditivo rojo y una estela corta que es parte de la malla (sin
-        /// TrailRenderer). Rojo y nunca azul: el azul es el acento del jugador. Vuela hacia +Z del prefab
-        /// (ProjectileSystem usa LookRotation(dirección)). Las mallas se modelan sobre +Y, que es el eje de giro del
+        /// que gira sobre su eje largo, con una estela corta que es parte de la misma malla (sin TrailRenderer).
+        /// Rojo y nunca azul: el azul es el acento del jugador. Vuela hacia +Z del prefab
+        /// (ProjectileSystem usa LookRotation(dirección)). La malla se modela sobre +Y, que es el eje de giro del
         /// shader, y el hijo "Shard" se rota 90° en X para que ese eje quede sobre +Z. Unos 18 triángulos.
+        /// Un solo renderer y un solo material opaco: con muchas balas en pantalla se agrupan en pocos batches
+        /// (antes eran tres renderers por bala, dos de ellos transparentes, que cortaban el batching).
         /// </summary>
         public static GameObject CreateCursedShard(string name, string materials, string meshes, string prefabs)
         {
             var crystal = GlowMaterial($"{name}_Crystal", materials,
                 new Glow(new Color(0.38f, 0.02f, 0.05f), new Color(1f, 0.45f, 0.2f), 2.2f, 0f, 1.6f, 0f, 6f, false));
-            var trail = GlowMaterial($"{name}_Trail", materials,
-                new Glow(new Color(0.45f, 0.03f, 0.02f), new Color(1f, 0.25f, 0.08f), 1.5f, 1.2f, 0.9f, 0f, 0f, true));
-            var halo = GlowMaterial($"{name}_Halo", materials,
-                new Glow(new Color(0.5f, 0.03f, 0.03f), new Color(1f, 0.15f, 0.1f), 1f, 2.5f, 0.9f, 0f, 0f, true));
 
             var root = new GameObject(name);
-            var shard = MeshView("Shard", root.transform, SaveMesh(ShardMesh($"{name}_Shard"), meshes), crystal);
+            var shard = MeshView("Shard", root.transform, SaveMesh(ShardWithTrailMesh($"{name}_Shard"), meshes), crystal);
             shard.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            if (trail != null)
-            {
-                var tail = MeshView("Trail", root.transform, SaveMesh(TrailMesh($"{name}_Trail"), meshes), trail);
-                tail.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            }
-
-            AddHalo(root.transform, halo, 0.5f);
             return Save(root, prefabs, name);
+        }
+
+        /// <summary>Cristal y estela en una sola malla (la estela es simétrica sobre Y, así que girar con el cristal no se nota).</summary>
+        private static Mesh ShardWithTrailMesh(string name)
+        {
+            var shard = ShardMesh($"{name}_Crystal");
+            var trail = TrailMesh($"{name}_Trail");
+            var mesh = new Mesh { name = name };
+            mesh.CombineMeshes(new[]
+            {
+                new CombineInstance { mesh = shard, transform = Matrix4x4.identity },
+                new CombineInstance { mesh = trail, transform = Matrix4x4.identity }
+            }, true, true);
+            mesh.RecalculateBounds();
+            Object.DestroyImmediate(shard);
+            Object.DestroyImmediate(trail);
+            return mesh;
         }
 
         private static GameObject MeshView(string name, Transform parent, Mesh mesh, Material material)

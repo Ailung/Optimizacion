@@ -81,7 +81,7 @@ namespace Opti.Game.UI
             _pause = new PauseScreen(factory, parent, flow, _stats, clock, _loadout,
                 waves != null ? waves.roundDuration : 60f, scheduler);
             _result = new ResultScreen(factory, parent, flow, scheduler);
-            _mainMenu = new MainMenuScreen(factory, parent, flow, scheduler);
+            _mainMenu = new MainMenuScreen(factory, parent, flow, skin.maps, scene.name, scheduler);
 
             flow.StateChanged += OnStateChanged;
             upgrades.OptionsOffered += OnOptionsOffered;

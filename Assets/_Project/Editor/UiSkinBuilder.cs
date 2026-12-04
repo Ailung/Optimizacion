@@ -93,12 +93,40 @@ namespace Opti.Editor
             // Los skins creados antes de achicar la UI guardaron 1280x720: se pasan a la escala nueva.
             if (skin.referenceResolution == LegacyReferenceResolution)
                 skin.referenceResolution = new Vector2(1600f, 900f);
+            AssignMaps(skin, sprites);
             if (isNew)
                 AssetDatabase.CreateAsset(skin, SkinAssetPath);
             EditorUtility.SetDirty(skin);
             AssetDatabase.SaveAssets();
             Debug.Log($"[Opti] Skin de UI generado en {SkinPath} ({sprites.Length} sprites en un atlas).");
             return skin;
+        }
+
+        /// <summary>
+        /// Mapas del menú principal: si el skin no tiene, se cargan los dos del juego. El plano de cada uno es el sprite
+        /// "Map_&lt;escena&gt;" de UI/Sprites (entra en el mismo atlas que el resto de la UI).
+        /// </summary>
+        private static void AssignMaps(UiSkin skin, Sprite[] sprites)
+        {
+            if (skin.maps == null || skin.maps.Length == 0)
+            {
+                skin.maps = new[]
+                {
+                    new MapEntry { displayName = "El Santuario", sceneName = "Game",
+                        description = "Plataforma central con braseros y un anillo de barandas que frena a la horda." },
+                    new MapEntry { displayName = "Las Catacumbas", sceneName = "Game_2",
+                        description = "Dos fosos con escaleras y candelabros: la horda llega por varios frentes." }
+                };
+            }
+
+            foreach (var map in skin.maps)
+            {
+                if (map == null || map.preview != null)
+                    continue;
+                foreach (var sprite in sprites)
+                    if (sprite.name == "Map_" + map.sceneName)
+                        map.preview = sprite;
+            }
         }
 
         private static Sprite[] ImportSprites()

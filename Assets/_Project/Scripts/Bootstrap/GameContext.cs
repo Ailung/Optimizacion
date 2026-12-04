@@ -39,10 +39,14 @@ namespace Opti.Bootstrap
         private readonly GameObject _poolRoot;
         private readonly Scene _scene;
 
+        private readonly MusicHandoff _music;
+
         /// <param name="ownerScene">Escena del Bootstrap. Los objetos que se crean por código van a esta escena.</param>
-        public GameContext(SceneReferences scene, Scene ownerScene)
+        /// <param name="music">Música que sigue sonando entre escenas. La guarda el Bootstrap.</param>
+        public GameContext(SceneReferences scene, Scene ownerScene, MusicHandoff music)
         {
             Validate(scene);
+            _music = music;
 
             _pause = new PauseService();
             _events = new EventBus();
@@ -130,8 +134,11 @@ namespace Opti.Bootstrap
 
             var volumes = new AudioVolumes(config);
             var sfx = new SfxService(config, volumes, listener, root, scheduler);
-            var music = new CrossfadeTrackPlayer(AudioChannel.Music, config, volumes, config.music.crossfadeSeconds,
-                ignoreListenerPause: true, root, scheduler);
+            // La música no se crea por escena: sigue sonando al reiniciar o cambiar de mapa.
+            var music = _music != null
+                ? _music.Acquire(config, volumes, scheduler)
+                : new CrossfadeTrackPlayer(AudioChannel.Music, config, volumes, config.music.crossfadeSeconds,
+                    ignoreListenerPause: true, root, scheduler);
             var ambience = new CrossfadeTrackPlayer(AudioChannel.World, config, volumes, config.world.ambienceFadeSeconds,
                 ignoreListenerPause: false, root, scheduler);
 

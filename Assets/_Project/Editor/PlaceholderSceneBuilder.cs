@@ -455,14 +455,19 @@ namespace Opti.Editor
         private static void PopulateScene(Scene scene, GameConfig config, LevelConfig level)
         {
             var dungeon = DungeonArenaBuilder.IsAvailable;
-            RenderSettings.ambientMode = AmbientMode.Flat;
-            // En el dungeon el ambiente es más oscuro: el GI baked, los braseros y las antorchas ponen el resto.
-            RenderSettings.ambientLight = dungeon ? new Color(0.22f, 0.24f, 0.3f) : new Color(0.35f, 0.38f, 0.45f);
+            // Misma iluminación que el nivel Game_2: ambiente desde el skybox y luz de luna azul-violeta con mucho rebote.
+            RenderSettings.ambientMode = dungeon ? AmbientMode.Skybox : AmbientMode.Flat;
+            RenderSettings.ambientLight = dungeon ? new Color(0.212f, 0.227f, 0.259f) : new Color(0.35f, 0.38f, 0.45f);
 
             var sun = new GameObject("Directional Light").AddComponent<Light>();
             sun.type = LightType.Directional;
             sun.shadows = LightShadows.Soft;
-            sun.intensity = dungeon ? 0.9f : 1.3f;
+            sun.intensity = dungeon ? 0.83f : 1.3f;
+            if (dungeon)
+            {
+                sun.color = new Color(0.137f, 0.09f, 1f);
+                sun.bounceIntensity = 5.86f;
+            }
             sun.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
             SanctuaryLighting.ConfigureScene(sun);
 
@@ -473,6 +478,7 @@ namespace Opti.Editor
             var camera = cameraObject.AddComponent<Camera>();
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.1f, 0.12f, 0.16f);
+            camera.farClipPlane = LevelRenderOptimizer.CameraFarClip;
             cameraObject.AddComponent<AudioListener>();
             cameraObject.transform.SetPositionAndRotation(spawn + new Vector3(0f, 17.9f, -13f), Quaternion.Euler(55f, 0f, 0f));
 
@@ -491,7 +497,8 @@ namespace Opti.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
+            // Game.unity va primera; se conservan las otras escenas (por ejemplo los niveles hechos a mano).
+            LevelGameplaySetup.AddToBuildSettings(ScenePath, true);
         }
 
         /// <summary>Arma el mapa y devuelve las luces que parpadean (vacío en el mapa de primitivas).</summary>
@@ -536,7 +543,8 @@ namespace Opti.Editor
             return new Light[0];
         }
 
-        private static CharacterController BuildPlayer(Vector3 spawn)
+        /// <summary>Crea el jugador en la escena activa. También lo usa <see cref="LevelGameplaySetup"/> para los niveles hechos a mano.</summary>
+        internal static CharacterController BuildPlayer(Vector3 spawn)
         {
             var player = new GameObject("Player") { layer = IgnoreRaycastLayer };
             player.transform.position = spawn;

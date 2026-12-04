@@ -59,6 +59,17 @@ namespace Opti.Editor
         private const string Brazier = "P_PROP_brazier_dungeon_01";
         private const string BrazierFire = "P_FX_fire_v2_dungeon";
         private const string Torch = "P_PROP_torch_standing_dungeon";
+        private const string Chandelier = "COMP_PROP_chandelier_dungeon_01";
+        /// <summary>Altura del pivote de los candelabros: la misma que en Game_2.</summary>
+        private const float ChandelierHeight = 10.82f;
+
+        /// <summary>Uno sobre el santuario, cuatro entre la plataforma y el anillo y cuatro entre el anillo y las paredes.</summary>
+        private static readonly Vector2[] ChandelierSpots =
+        {
+            new Vector2(0f, 0f),
+            new Vector2(12f, 12f), new Vector2(-12f, 12f), new Vector2(12f, -12f), new Vector2(-12f, -12f),
+            new Vector2(26f, 0f), new Vector2(-26f, 0f), new Vector2(0f, 26f), new Vector2(0f, -26f)
+        };
 
         /// <summary>Props sin luces ni partículas, para decorar el borde sin sumar costo de iluminación.</summary>
         private static readonly string[] WallProps =
@@ -229,6 +240,7 @@ namespace Opti.Editor
             BuildThemedCorners(Group("Corners", parent), random);
             ScatterFloorDecor(Group("FloorDecor", parent), random);
             BuildTorches(Group("Torches", parent), half);
+            BuildChandeliers(Group("Chandeliers", parent));
             AddSafetyGround(parent, half);
             SanctuaryLighting.AddProbes(Group("Probes", parent), halfExtents, SanctuaryHalf, PlatformHeight);
             return arena;
@@ -417,8 +429,8 @@ namespace Opti.Editor
             light.lightmapBakeType = LightmapBakeType.Realtime;
             light.shadows = LightShadows.None;
             light.color = new Color(1f, 0.6f, 0.25f);
-            light.intensity = 3f;
-            light.range = 9f;
+            light.intensity = 4f;
+            light.range = 12f;
         }
 
         /// <summary>
@@ -555,10 +567,40 @@ namespace Opti.Editor
                     {
                         light.lightmapBakeType = LightmapBakeType.Baked;
                         light.shadows = LightShadows.Soft; // Las sombras baked son gratis en runtime.
-                        light.intensity = 2.5f;
-                        light.range = 8f;
+                        light.intensity = 3f;
+                        light.range = 11f;
                     }
                 }
+            }
+        }
+
+        /// <summary>
+        /// Candelabros colgando sobre el centro del mapa, como en Game_2. Su luz es Baked (la del pack): ilumina el
+        /// lightmap y las light probes y en runtime no cuesta nada. Van sin las vigas del techo (el mapa no tiene techo)
+        /// y en la capa Decor; no tienen collider, así que no cambian la navegación.
+        /// </summary>
+        private static void BuildChandeliers(Transform parent)
+        {
+            var prefab = Load(Chandelier);
+            if (prefab == null)
+                return;
+
+            for (var i = 0; i < ChandelierSpots.Length; i++)
+            {
+                var chandelier = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
+                chandelier.name = $"Chandelier_{i}";
+                chandelier.transform.localPosition = new Vector3(ChandelierSpots[i].x, ChandelierHeight, ChandelierSpots[i].y);
+                PrefabUtility.UnpackPrefabInstance(chandelier, PrefabUnpackMode.OutermostRoot, InteractionMode.AutomatedAction);
+
+                var beams = new System.Collections.Generic.List<GameObject>();
+                foreach (var child in chandelier.GetComponentsInChildren<Transform>(true))
+                    if (child.name.StartsWith("P_PROP_beam_wood"))
+                        beams.Add(child.gameObject);
+                foreach (var beam in beams)
+                    Object.DestroyImmediate(beam);
+
+                foreach (var child in chandelier.GetComponentsInChildren<Transform>(true))
+                    child.gameObject.layer = DecorLayer;
             }
         }
 

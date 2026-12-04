@@ -31,5 +31,7 @@ namespace Opti.Game.Config
         public float damageFlashDuration = 0.35f;
         [Tooltip("Segundos que se ve el aviso de élite del HUD al empezar cada ronda; después se oculta.")]
         public float eliteNoticeDuration = 4f;
+        [Tooltip("Mapas que se eligen en el menú principal, en orden. Con menos de dos no se muestran fichas.")]
+        public MapEntry[] maps;
     }
 }
