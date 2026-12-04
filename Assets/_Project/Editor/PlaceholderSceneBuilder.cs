@@ -478,6 +478,7 @@ namespace Opti.Editor
             var camera = cameraObject.AddComponent<Camera>();
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = new Color(0.1f, 0.12f, 0.16f);
+            camera.farClipPlane = LevelRenderOptimizer.CameraFarClip;
             cameraObject.AddComponent<AudioListener>();
             cameraObject.transform.SetPositionAndRotation(spawn + new Vector3(0f, 17.9f, -13f), Quaternion.Euler(55f, 0f, 0f));
 
